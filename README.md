@@ -133,7 +133,7 @@ build_usage_dashboard.mjs# standalone 生成器
 
 ## 开发与验证
 
-- `node --check` 检查三个入口文件；
+- `node --check` 检查入口文件，`node --test tests/pricing.test.mjs tests/aggregate.test.mjs` 跑单元测试；
 - `npm pack --dry-run` 验证 npm 包内容；
 - 本地验证插件：写入 profile 后重启 DSH，检查 `/api/dsh-token-usage/data` 与 `/page` 返回 200；
 - 用带浏览器 session cookie 的 headless 浏览器可自动验证侧栏页面渲染。

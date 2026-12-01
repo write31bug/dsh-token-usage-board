@@ -21,6 +21,7 @@ cd D:\work\project\dsh-token-usage-board
 node --check plugin/lib/index.js
 node --check plugin/lib/aggregate.js
 node --check plugin/lib/client.js
+node --test tests/pricing.test.mjs tests/aggregate.test.mjs
 
 # 查看 npm 包内容（不会真的发布）
 cd plugin
