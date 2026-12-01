@@ -62,6 +62,18 @@ th { color: #9aa1ab; font-weight: 500; }
 th:first-child, td:first-child { text-align: left; }
 .foot { font-size: 11px; color: #a6adb7; margin-top: 6px; text-align: center; line-height: 1.7; }
 .empty-note { font-size: 12px; color: #9aa1ab; padding: 14px 2px; }
+.days-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.days-tools input[type='date'] { border: 1px solid #e6e9ee; border-radius: 8px; padding: 4px 8px; font-size: 12px; color: #3c4450; background: #fff; font-family: inherit; }
+.days-tools .sep-date { color: #9aa1ab; font-size: 12px; }
+tr.day-row { cursor: pointer; }
+tr.day-row:hover td { background: #f7fafd; }
+.cell { cursor: pointer; }
+.modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.35); display: flex; align-items: center; justify-content: center; z-index: 60; }
+.modal { background: #fff; border-radius: 16px; padding: 20px 24px; width: min(780px, 94vw); max-height: 84vh; overflow: auto; box-shadow: 0 18px 50px rgba(16,24,40,.18); }
+.modal h3 { margin: 0 0 4px; font-size: 16px; }
+.modal .sub { font-size: 12px; color: #8a919c; margin: 0 0 14px; line-height: 1.6; }
+.modal .close-x { float: right; border: 0; background: none; font-size: 20px; color: #9aa1ab; cursor: pointer; line-height: 1; padding: 0 2px; }
+.modal td:first-child { text-align: left; }
 @media (max-width: 1200px) { .stats { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, 1fr); } .grid3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } .grid3 { grid-template-columns: 1fr; } .stat + .stat::before { display: none; } }
@@ -100,7 +112,7 @@ th:first-child, td:first-child { text-align: left; }
     <section class="card"><h2 class="sec">Token 结构</h2><div class="rows" id="structure"></div><div class="hint" id="structureNote"></div><div class="hint" id="costNote"></div></section>
   </div>
   <section class="card">
-    <div class="card-head"><h2>最近 14 天</h2></div>
+    <div class="card-head"><h2>按日明细</h2><div class="controls days-tools" id="daysTools"></div></div>
     <div id="days"></div>
   </section>
   <footer class="foot">数据来源：DeepSeek Harness 本地会话日志（~/.dsh/sessions）· 时区 Asia/Shanghai（UTC+8）<br>只统计 DSH 内发出的请求；费用按官方价目表<b>估算</b>，不代表实际账单。<span id="priceNote"></span><br>生成于 <span id="generated"></span></footer>
@@ -109,7 +121,7 @@ th:first-child, td:first-child { text-align: left; }
 <script>
 (function () {
   var DATA = window.__DATA__ || { days: [], models: [], turns: [], sessions: [], range: { start: '', end: '', days: 0, weeks: 0 }, totals: {} };
-  var state = { account: 'all', metric: 'day', basis: 'total' };
+  var state = { account: 'all', metric: 'day', basis: 'total', daysMode: 'last', daysN: 10, daysStart: '', daysEnd: '' };
   var range = DATA.range || {};
   var dayMap = {};
   (DATA.days || []).forEach(function (d) { dayMap[d.date] = d; });
@@ -284,7 +296,7 @@ th:first-child, td:first-child { text-align: left; }
         if (state.metric === 'week') tip = dt4 + ' 当周合计 · ' + basisLabel + ' ' + fmtTokens(v4);
         else if (state.metric === 'cumulative') tip = dt4 + ' 累计（' + basisLabel + '）· ' + fmtTokens(v4);
         tip += '（非缓存输入 ' + fmtTokens(p4.input) + ' · 输出 ' + fmtTokens(p4.output) + ' · 缓存读 ' + fmtTokens(p4.cacheRead) + ' · 约 ' + fmtMoney(p4.cost) + '）';
-        cells += '<i class="cell l' + level(v4) + '" title="' + esc(tip) + '"></i>';
+        cells += '<i class="cell l' + level(v4) + '" data-day="' + esc(dt4) + '" title="' + esc(tip) + (p4.total > 0 ? '（点击看 flash / pro 拆分）' : '') + '"></i>';
       }
     }
     heat.innerHTML = cells;
@@ -364,19 +376,72 @@ th:first-child, td:first-child { text-align: left; }
     if (loginChanges > 0) parts.push('<span class="cred warn">登录状态变化 ' + loginChanges + ' 次</span>');
     el.innerHTML = parts.join('');
   }
+  function dayWindow() {
+    if (state.daysMode === 'custom' && state.daysStart && state.daysEnd) {
+      return { start: state.daysStart, end: state.daysEnd };
+    }
+    return { start: addDays(range.end, -(state.daysN - 1)), end: range.end };
+  }
+  function renderDaysTools() {
+    var w = dayWindow();
+    var html = '';
+    [7, 10, 14, 30, 90].forEach(function (n) {
+      html += '<button class="chip' + (state.daysMode === 'last' && state.daysN === n ? ' on' : '') + '" data-days-n="' + n + '">' + n + ' 天</button>';
+    });
+    html += '<input type="date" id="daysStart" value="' + w.start + '" max="' + range.end + '">';
+    html += '<span class="sep-date">至</span>';
+    html += '<input type="date" id="daysEnd" value="' + w.end + '" max="' + range.end + '">';
+    html += '<button class="chip" data-days-apply="1">应用</button>';
+    document.getElementById('daysTools').innerHTML = html;
+  }
   function renderDays() {
+    var w = dayWindow();
     var rows = [];
-    for (var i = dates.length - 1; i >= 0 && rows.length < 14; i--) {
+    for (var i = dates.length - 1; i >= 0; i--) {
       var dt = dates[i];
+      if (dt > w.end) continue;
+      if (dt < w.start) break;
       if (dayParts(dt).total > 0) rows.push(dt);
     }
-    if (!rows.length) { document.getElementById('days').innerHTML = '<div class="empty-note">暂无数据</div>'; return; }
+    if (!rows.length) { document.getElementById('days').innerHTML = '<div class="empty-note">该范围内暂无数据</div>'; return; }
     var body = rows.map(function (dt) {
       var p = dayParts(dt);
       var hit = p.cacheRead + p.input > 0 ? ((p.cacheRead / (p.cacheRead + p.input)) * 100).toFixed(1) + '%' : '—';
-      return '<tr><td>' + esc(dt) + '</td><td>' + p.requests + '</td><td>' + fmtTokens(p.input) + '</td><td>' + fmtTokens(p.output) + '</td><td>' + fmtTokens(p.cacheRead) + '</td><td>' + hit + '</td><td>' + esc(fmtMoney(p.cost)) + '</td><td><strong>' + fmtTokens(p.total) + '</strong></td></tr>';
+      return '<tr class="day-row" data-day="' + esc(dt) + '" title="点击查看当天 flash / pro 明细"><td>' + esc(dt) + '</td><td>' + p.requests + '</td><td>' + fmtTokens(p.input) + '</td><td>' + fmtTokens(p.output) + '</td><td>' + fmtTokens(p.cacheRead) + '</td><td>' + hit + '</td><td>' + esc(fmtMoney(p.cost)) + '</td><td><strong>' + fmtTokens(p.total) + '</strong></td></tr>';
     }).join('');
     document.getElementById('days').innerHTML = '<table><thead><tr><th>日期</th><th>请求</th><th>非缓存输入</th><th>输出</th><th>缓存读</th><th>命中率</th><th>预估费用</th><th>合计</th></tr></thead><tbody>' + body + '</tbody></table>';
+  }
+  function openDayDetail(dateStr) {
+    var d = dayMap[dateStr];
+    if (!d) return;
+    var entries = Object.keys(d.byModel || {}).map(function (k) { return d.byModel[k]; }).sort(function (a, b) { return b.total - a.total; });
+    var body = '';
+    if (!entries.length) body = '<div class="empty-note">这一天没有模型明细</div>';
+    else {
+      body = entries.map(function (m) {
+        var pi = modelPriceInfo(m.model);
+        var prov = Object.keys(m.providers || {}).map(function (x) { return x === 'A' ? 'A 账号' : x === 'B' ? 'B Key' : '其他'; }).join('/');
+        var hit = (m.cacheRead + m.input) > 0 ? ((m.cacheRead / (m.cacheRead + m.input)) * 100).toFixed(1) + '%' : '—';
+        var costCell = pi ? esc(fmtMoney(m.cost || 0)) : '—（无价目）';
+        var rateNote = pi ? ' · ' + pi.label + ' 高峰 未命中 ¥' + pi.peak.cacheMiss + ' / 输出 ¥' + pi.peak.output + '，空闲 ¥' + pi.offPeak.cacheMiss + ' / ¥' + pi.offPeak.output : '';
+        return '<tr><td>' + esc(m.model) + '<div class="sub" style="margin:0">' + esc(prov) + esc(rateNote) + '</div></td>' +
+          '<td>' + m.requests + '（高峰 ' + m.peak + ' / 空闲 ' + m.offPeak + '）</td>' +
+          '<td>' + fmtTokens(m.input) + '</td><td>' + fmtTokens(m.output) + '</td><td>' + fmtTokens(m.cacheRead) + '</td><td>' + hit + '</td><td>' + costCell + '</td><td><strong>' + fmtTokens(m.total) + '</strong></td></tr>';
+      }).join('');
+    }
+    var html = '<div class="modal-mask" data-modal-close="1"><div class="modal">' +
+      '<button class="close-x" data-modal-close="1" aria-label="关闭">×</button>' +
+      '<h3>' + esc(dateStr) + ' 明细</h3>' +
+      '<p class="sub">按模型拆分（flash / pro）· 当日合计 ' + fmtTokens(d.total || 0) + ' tokens · 预估 ' + esc(fmtMoney(d.cost || 0)) + ' · 点击空白处或按 Esc 关闭</p>' +
+      '<table><thead><tr><th>模型</th><th>请求（峰/闲）</th><th>非缓存输入</th><th>输出</th><th>缓存读</th><th>命中率</th><th>预估费用</th><th>合计</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '</div></div>';
+    var holder = document.createElement('div');
+    holder.innerHTML = html;
+    document.body.appendChild(holder.firstChild);
+  }
+  function closeDayDetail() {
+    var mask = document.querySelector('.modal-mask');
+    if (mask) mask.remove();
   }
   function renderSubtitle() {
     var t = DATA.totals || {};
@@ -396,7 +461,7 @@ th:first-child, td:first-child { text-align: left; }
     }
   }
   function renderAll() {
-    renderFilters(); renderCredentials(); renderStats(); renderHeat(); renderAccounts(); renderModels(); renderStructure(); renderDays();
+    renderFilters(); renderCredentials(); renderStats(); renderHeat(); renderAccounts(); renderModels(); renderStructure(); renderDaysTools(); renderDays();
   }
   document.addEventListener('click', function (ev) {
     var chip = ev.target.closest('[data-account]');
@@ -413,7 +478,29 @@ th:first-child, td:first-child { text-align: left; }
       state.basis = basisTab.getAttribute('data-basis');
       Array.prototype.forEach.call(document.querySelectorAll('[data-basis]'), function (b) { b.classList.toggle('on', b === basisTab); });
       renderHeat();
+      return;
     }
+    if (ev.target.closest('[data-modal-close]')) { closeDayDetail(); return; }
+    var dayRow = ev.target.closest('[data-day]');
+    if (dayRow) { openDayDetail(dayRow.getAttribute('data-day')); return; }
+    var daysN = ev.target.closest('[data-days-n]');
+    if (daysN) {
+      state.daysMode = 'last';
+      state.daysN = Number(daysN.getAttribute('data-days-n'));
+      renderDaysTools(); renderDays();
+      return;
+    }
+    if (ev.target.closest('[data-days-apply]')) {
+      var s = document.getElementById('daysStart').value;
+      var e = document.getElementById('daysEnd').value;
+      if (s && e && s <= e) {
+        state.daysMode = 'custom'; state.daysStart = s; state.daysEnd = e;
+        renderDaysTools(); renderDays();
+      }
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') closeDayDetail();
   });
   renderSubtitle();
   renderAll();

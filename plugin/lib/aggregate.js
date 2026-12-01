@@ -259,11 +259,20 @@ export function buildUsageData(options) {
       const cost = estimateCost(m.model, rec, m.time);
       if (!cost) unpricedRequests++;
       const day = dateKey(m.time);
-      if (!dayMap.has(day)) dayMap.set(day, { date: day, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0, byProvider: {} });
+      if (!dayMap.has(day)) dayMap.set(day, { date: day, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0, byProvider: {}, byModel: {} });
       const d = dayMap.get(day);
       addInto(d, rec, cost);
       if (!d.byProvider[acct]) d.byProvider[acct] = blankUsage();
       addInto(d.byProvider[acct], rec, cost);
+      const dayModel = m.model || 'unknown';
+      if (!d.byModel[dayModel]) {
+        const base = blankUsage();
+        d.byModel[dayModel] = Object.assign({ model: dayModel, providers: {}, peak: 0, offPeak: 0, unpriced: 0 }, base);
+      }
+      addInto(d.byModel[dayModel], rec, cost);
+      d.byModel[dayModel].providers[acct] = true;
+      if (cost) d.byModel[dayModel][cost.peak ? 'peak' : 'offPeak'] += 1;
+      else d.byModel[dayModel].unpriced += 1;
       const modelKey = acct + '|' + m.model;
       if (!modelMap.has(modelKey)) modelMap.set(modelKey, { model: m.model, provider: acct, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0 });
       addInto(modelMap.get(modelKey), rec, cost);
