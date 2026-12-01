@@ -1,14 +1,42 @@
 {
   "name": "dsh-token-usage-board",
   "version": "0.1.0",
-  "private": true,
-  "description": "DSH Token usage dashboard: heatmap, daily/weekly/cumulative totals and A/B account attribution from local session logs",
+  "description": "DeepSeek Harness token usage dashboard: cached vs uncached tokens, daily/weekly heatmap and account attribution from local session logs.",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "token",
+    "usage",
+    "dashboard",
+    "observability"
+  ],
+  "author": "haohao <782505378@qq.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitee.com/wehaohao/dsh-token-usage-board.git"
+  },
+  "homepage": "https://gitee.com/wehaohao/dsh-token-usage-board#readme",
+  "bugs": {
+    "url": "https://gitee.com/wehaohao/dsh-token-usage-board/issues"
+  },
+  "engines": {
+    "dsh": ">=0.2.0-rc.1 <0.3.0-0"
   },
   "dsh": {
     "bundle": {
@@ -17,10 +45,5 @@
     "client": {
       "platform": "web"
     }
-  },
-  "files": [
-    "lib",
-    "cordis.patch.yml",
-    "package.json"
-  ]
+  }
 }

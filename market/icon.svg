@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="DSH Token Usage Board">
+  <rect width="128" height="128" rx="28" fill="#f7f8fa"/>
+  <rect x="24" y="70" width="16" height="32" rx="5" fill="#dbeafe"/>
+  <rect x="48" y="48" width="16" height="54" rx="5" fill="#93c5fd"/>
+  <rect x="72" y="30" width="16" height="72" rx="5" fill="#3b82f6"/>
+  <rect x="96" y="56" width="16" height="46" rx="5" fill="#1d4ed8"/>
+  <rect x="24" y="108" width="88" height="4" rx="2" fill="#eceef2"/>
+</svg>

@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DSH Token Usage Board",
+    "zh": "DSH 用量看板"
+  },
+  "description": {
+    "en": "Community index for the DSH Token Usage Board plugin: local token usage, cached vs uncached tokens and account attribution.",
+    "zh": "DSH 用量看板的社区插件索引：本地 Token 用量、缓存/非缓存拆分与账号归属。"
+  },
+  "metadata": {
+    "categories": {
+      "observability": {
+        "title": {
+          "en": "Observability",
+          "zh": "可观测性"
+        }
+      }
+    },
+    "labels": {
+      "local-only": {
+        "title": {
+          "en": "Local only",
+          "zh": "纯本地"
+        }
+      }
+    },
+    "sortKeys": {
+      "added": {
+        "title": {
+          "en": "Added",
+          "zh": "收录时间"
+        },
+        "order": "desc"
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-token-usage-board",
+      "title": {
+        "en": "Token Usage Board",
+        "zh": "Token 用量看板"
+      },
+      "description": {
+        "en": "Adds a Usage panel to DSH: cached vs uncached tokens, cache hit rate, daily/weekly/cumulative heatmap, per-account and per-model breakdown, A/B route attribution and credential fingerprint hints. Reads local session logs only, no network calls.",
+        "zh": "在 DSH 左侧栏新增「用量」面板：缓存/非缓存 Token 拆分、缓存命中率、每天/每周/累计热力图、按账号与模型统计、A/B 路由归属和凭据指纹提示。只读本机会话日志，不联网。"
+      },
+      "icon": "icon.svg",
+      "author": "haohao",
+      "homepage": "https://gitee.com/wehaohao/dsh-token-usage-board",
+      "repository": {
+        "url": "https://gitee.com/wehaohao/dsh-token-usage-board"
+      },
+      "metadata": {
+        "category": "observability",
+        "labels": [
+          "local-only"
+        ],
+        "sortKeys": {
+          "added": 1796141590
+        }
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796141590,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-rc.1 <0.3.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}
