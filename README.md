@@ -14,8 +14,8 @@ DeepSeek Harness 的 Token 用量看板：热力图 + 统计卡 + **缓存/非�
 - **缓存 / 非缓存拆分**：缓存读、非缓存输入、输出、缓存写分列展示，附缓存命中率；
 - **预估费用**：按 DeepSeek 官方价目（人民币 / 百万 tokens）估算，缓存命中/未命中、输出分别计价，并区分高峰/空闲时段；
 - **热力图**：每天 / 每周 / 累计总量三种口径，可切换「总 token / 非缓存」着色；
-- **按账号**：A = DeepSeek 登录账号路由（`deepseek-account`），B = API Key 路由（`deepseek-official`）；
-- **按模型**：provider + 模型维度统计；
+- **按账号**：A = DeepSeek 登录账号路由（`deepseek-account`），B = API Key 路由（`deepseek-official`），各自显示预估费用；
+- **按模型**：provider + 模型维度统计，并给出该模型的预估费用（Flash / Pro 分别计价）；
 - **凭据提示**：显示 API Key 的 SHA-256 指纹，Key 变化后提示「历史用量未拆分」；
 - **明细**：最近 14 天请求数、非缓存输入、输出、缓存读、命中率、合计。
 
