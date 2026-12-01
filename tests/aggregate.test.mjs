@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
+import { buildUsageData, readCredentialState, updateCredentialHistory } from '../plugin/lib/aggregate.js';
+
+function bjMs(y, m, d, h, min) { return Date.UTC(y, m - 1, d, h - 8, min || 0); }
+
+const hasZstdCompress = typeof zlib.zstdCompressSync === 'function';
+
+function writeSession(dir, events) {
+  const lines = events.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n';
+  if (!hasZstdCompress) {
+    fs.writeFileSync(path.join(dir, 'session.v4.jsonl'), lines, 'utf8');
+    return;
+  }
+  // 每个事件一帧；中间故意插一个 skippable frame 与一段尾部垃圾，验证解析容错
+  const chunks = [];
+  for (const e of events) chunks.push(zlib.zstdCompressSync(Buffer.from(JSON.stringify(e) + '\n', 'utf8')));
+  const skippable = Buffer.alloc(8 + 3);
+  skippable.writeUInt32LE(0x184D2A50, 0);
+  skippable.writeUInt32LE(3, 4);
+  const stream = Buffer.concat([chunks[0], skippable, ...chunks.slice(1), Buffer.from([1, 2, 3])]);
+  fs.writeFileSync(path.join(dir, 'session.v4.jsonl.zstd'), stream);
+}
+
+function fixtureHome() {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-usage-test-'));
+  fs.mkdirSync(path.join(home, 'sessions', 'ws1', 'sess-a'), { recursive: true });
+  fs.mkdirSync(path.join(home, 'sessions', 'ws2', 'sess-b'), { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 2, 0);  // 周一凌晨 → 空闲
+  const t2 = bjMs(2026, 12, 7, 10, 0); // 周一上午 → 高峰
+  const eventsA = [
+    { type: 'session', version: 4, id: 'sess-a', cwd: 'D:/ws1', createdAt: t1 },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 200000, cacheReadTokens: 3000000, cacheWriteTokens: 0, totalTokens: 4200000 } } },
+    { type: 'assistant/message', seq: 3, time: t2, data: { turn: 1, step: 2, usage: { inputTokens: 500000, outputTokens: 100000, cacheReadTokens: 1000000, cacheWriteTokens: 0, totalTokens: 1600000 } } },
+  ];
+  const eventsB = [
+    { type: 'session', version: 4, id: 'sess-b', cwd: 'D:/ws2', createdAt: t1 },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-account', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+  ];
+  writeSession(path.join(home, 'sessions', 'ws1', 'sess-a'), eventsA);
+  writeSession(path.join(home, 'sessions', 'ws2', 'sess-b'), eventsB);
+  return home;
+}
+
+test('buildUsageData：token 聚合、A/B 归属与费用计算', () => {
+  const home = fixtureHome();
+  const now = bjMs(2026, 12, 8, 0, 0);
+  const data = buildUsageData({ dshHome: home, nowMs: now });
+  assert.equal(data.totals.requests, 3);
+  assert.equal(data.totals.sessions, 2);
+  assert.equal(data.totals.accounts.A, 1000000);
+  assert.equal(data.totals.accounts.B, 5800000);
+  // B：msg1 空闲 1.86 + msg2 高峰 1.84；A：空闲输入 1.0
+  assert.ok(Math.abs(data.totals.costs.B - 3.7) < 1e-9);
+  assert.ok(Math.abs(data.totals.costs.A - 1.0) < 1e-9);
+  assert.equal(data.totals.unpricedRequests, 0);
+  assert.equal(data.days.length, 1);
+  assert.equal(data.days[0].date, '2026-12-07');
+  assert.equal(data.days[0].total, 6800000);
+  assert.ok(Math.abs(data.days[0].cost - 4.7) < 1e-9);
+  assert.ok(Math.abs(data.days[0].byProvider.B.cost - 3.7) < 1e-9);
+  const flashB = data.models.find(function (m) { return m.model === 'deepseek-flash' && m.provider === 'B'; });
+  assert.ok(flashB);
+  assert.equal(flashB.total, 5800000);
+  assert.ok(Math.abs(flashB.cost - 3.7) < 1e-9);
+  assert.ok(data.pricing && data.pricing.models.length === 2);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('readCredentialState：解析带引号的 YAML 并只输出指纹', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cred-test-'));
+  fs.writeFileSync(path.join(home, '.credentials.yaml'), [
+    'version: 1',
+    'records:',
+    '  deepseek-account-platform/default:',
+    '    kind: grant',
+    '    payload:',
+    '      version: 1',
+    '      token: abc123token',
+    '      issuer: https://platform.deepseek.com',
+    'refs:',
+    '  DEEPSEEK_API_KEY: "sk-test-quoted"',
+    '',
+  ].join('\n'), 'utf8');
+  const state = readCredentialState(home);
+  assert.equal(state.available, true);
+  assert.equal(state.apiKey.present, true);
+  const expectedKey = crypto.createHash('sha256').update('sk-test-quoted').digest('hex').slice(0, 12);
+  assert.equal(state.apiKey.fingerprint, expectedKey);
+  assert.equal(state.account.present, true);
+  const expectedAcc = crypto.createHash('sha256').update('abc123token').digest('hex').slice(0, 12);
+  assert.equal(state.account.fingerprint, expectedAcc);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('updateCredentialHistory：变化才记录', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-hist-test-'));
+  const s1 = { apiKey: { present: true, fingerprint: 'aaa' }, account: { present: true } };
+  const s2 = { apiKey: { present: true, fingerprint: 'bbb' }, account: { present: true } };
+  const r1 = updateCredentialHistory(home, s1, Date.now());
+  assert.equal(r1.length, 1);
+  const r2 = updateCredentialHistory(home, s1, Date.now() + 1000);
+  assert.equal(r2.length, 1);
+  const r3 = updateCredentialHistory(home, s2, Date.now() + 2000);
+  assert.equal(r3.length, 2);
+  assert.equal(r3[1].apiKey, 'bbb');
+  fs.rmSync(home, { recursive: true, force: true });
+});
