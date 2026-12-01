@@ -17,7 +17,7 @@ DeepSeek Harness 的 Token 用量看板：热力图 + 统计卡 + **缓存/非�
 - **按账号**：A = DeepSeek 登录账号路由（`deepseek-account`），B = API Key 路由（`deepseek-official`），各自显示预估费用；
 - **按模型**：provider + 模型维度统计，并给出该模型的预估费用（Flash / Pro 分别计价）；
 - **凭据提示**：显示 API Key 的 SHA-256 指纹，Key 变化后提示「历史用量未拆分」；
-- **明细**：最近 14 天请求数、非缓存输入、输出、缓存读、命中率、合计。
+- **按日明细**：默认最近 10 天，可切 7/14/30/90 天或自选起止日期；点击任意一天弹出 flash / pro 分开的 token 与费用明细。
 
 ## 截图
 
