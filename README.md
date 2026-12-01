@@ -12,6 +12,7 @@ DeepSeek Harness 的 Token 用量看板：热力图 + 统计卡 + **缓存/非�
 ## 功能
 
 - **缓存 / 非缓存拆分**：缓存读、非缓存输入、输出、缓存写分列展示，附缓存命中率；
+- **预估费用**：按 DeepSeek 官方价目（人民币 / 百万 tokens）估算，缓存命中/未命中、输出分别计价，并区分高峰/空闲时段；
 - **热力图**：每天 / 每周 / 累计总量三种口径，可切换「总 token / 非缓存」着色；
 - **按账号**：A = DeepSeek 登录账号路由（`deepseek-account`），B = API Key 路由（`deepseek-official`）；
 - **按模型**：provider + 模型维度统计；
@@ -69,6 +70,22 @@ dsh plugin --profile desktop add dsh-token-usage-board
 
 缓存读单价低于非缓存输入，**不要用总 token × 单一单价估算费用**。
 
+## 费用估算（0.2.0）
+
+按 DeepSeek 官方价目估算，币种人民币，单位 **元 / 百万 tokens**：
+
+| 模型 | 时段 | 输入（缓存命中） | 输入（缓存未命中） | 输出 |
+|---|---|---|---|---|
+| DeepSeek V4.1 Flash（`deepseek-flash`） | 高峰 | ¥0.04 | ¥2 | ¥8 |
+| 同上 | 空闲 | ¥0.02 | ¥1 | ¥4 |
+| DeepSeek V4 Pro（`deepseek-v4-pro`） | 高峰 | ¥0.30 | ¥9 | ¥27 |
+| 同上 | 空闲 | ¥0.15 | ¥4.5 | ¥13.5 |
+
+- **高峰时段**：北京时间周一至周五（不含中国法定节假日）9:00–12:00、14:00–18:00；其余时段为空闲时段，价格约为高峰的一半；
+- 价目抓取日期 2026-12-02，来源：[DeepSeek API 模型与价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)；官方调价时更新 `plugin/lib/pricing.js`；
+- 计算口径：`缓存读 × 命中价 + (非缓存输入 + 缓存写) × 未命中价 + 输出 × 输出价`；
+- **这是估算，不代表实际账单**：未内置中国法定节假日表（节假日按工作日算会略高），且未包含搜索、文件解析、语音等按次计费项；实际金额以 DeepSeek 平台账单为准。
+
 ## 换 Key / 换登录账号会怎样
 
 DSH 会话日志只记录 provider（`deepseek-official` / `deepseek-account`），**不记录具体 Key 或账号身份**。所以：
@@ -108,6 +125,7 @@ plugin/                  # DSH 插件（npm 包发布内容）
     ├── index.js         # Host：loopback 数据与页面路由
     ├── client.js        # 浏览器侧：侧栏入口 + main 面板
     ├── aggregate.js     # 日志解析、聚合、凭据指纹与历史
+    ├── pricing.js       # 官方价目表与费用估算（2026-12-02）
     └── page-template.html
 market/                  # 插件市场索引（format 1）与图标
 build_usage_dashboard.mjs# standalone 生成器

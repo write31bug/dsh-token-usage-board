@@ -5,6 +5,7 @@ A local-first token usage dashboard for [DeepSeek Harness](https://github.com/de
 ## Features
 
 - Cached vs uncached token breakdown (cache read / uncached input / output / cache write) with cache hit rate;
+- Estimated CNY cost from DeepSeek's official price list (cache hit / cache miss / output, peak and off-peak);
 - Heatmap by day / week / cumulative, colored by total tokens or uncached tokens;
 - Per-account (A = signed-in DeepSeek account route, B = API-key route) and per-model breakdown;
 - API-key fingerprint (SHA-256, 12 chars) and change hints;
@@ -40,6 +41,19 @@ Restart DSH; a **Usage** entry appears in the left sidebar.
 | Cache hit rate | cache read ÷ (cache read + uncached input) |
 
 Cache reads are cheaper than uncached input: do not estimate cost with a single price per token.
+
+## Cost estimation (0.2.0)
+
+Estimated in CNY per 1M tokens from the official price list (fetched 2026-12-02, [source](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)):
+
+| Model | Period | Cache-hit input | Cache-miss input | Output |
+|---|---|---|---|---|
+| DeepSeek V4.1 Flash (`deepseek-flash`) | peak | ¥0.04 | ¥2 | ¥8 |
+| same | off-peak | ¥0.02 | ¥1 | ¥4 |
+| DeepSeek V4 Pro (`deepseek-v4-pro`) | peak | ¥0.30 | ¥9 | ¥27 |
+| same | off-peak | ¥0.15 | ¥4.5 | ¥13.5 |
+
+Peak hours are 09:00–12:00 and 14:00–18:00 Beijing time, Monday–Friday excluding Chinese public holidays; all other hours are off-peak at roughly half price. The estimate ignores Chinese holidays (slightly overestimates on holidays) and other metered features (search, file parsing, speech); the real bill is on the DeepSeek platform.
 
 ## Privacy & security
 

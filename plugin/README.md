@@ -7,6 +7,7 @@ Token usage dashboard for DeepSeek Harness: adds a Usage panel that reads local 
 ## 功能
 
 - **缓存 / 非缓存拆分**：缓存读、非缓存输入、输出、缓存写分列展示；
+- **预估费用**：按 DeepSeek 官方价目（人民币 / 百万 tokens）估算，区分高峰/空闲时段，仅供参考；
 - **缓存命中率**（缓存读 ÷（缓存读 + 非缓存输入））；
 - **热力图**：每天 / 每周 / 累计总量三种口径，可切换「总 token / 非缓存」；
 - **按账号**（A = DeepSeek 登录账号路由，B = API Key 路由）与**按模型**统计；
