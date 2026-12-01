@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
+import { estimateCost, pricingMeta } from './pricing.js';
 
 const TZ_MS = 8 * 3600 * 1000;
 export const PROVIDER_ACCOUNT = { 'deepseek-official': 'B', 'deepseek-account': 'A' };
@@ -209,15 +210,19 @@ export function buildUsageData(options) {
   const modelMap = new Map();
   const turnList = [];
   const accountTotals = { A: 0, B: 0, unknown: 0 };
+  const accountCosts = { A: 0, B: 0, unknown: 0 };
+  let unpricedRequests = 0;
   const sessionsOut = [];
   let requestCount = 0;
 
-  function blankUsage() { return { requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }; }
-  function addInto(target, rec) {
+  function blankUsage() { return { requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0 }; }
+  function addInto(target, rec, cost) {
     target.requests += 1;
     target.input += rec.input; target.output += rec.output;
     target.cacheRead += rec.cacheRead; target.cacheWrite += rec.cacheWrite;
     target.total += rec.total;
+    if (cost) { target.cost += cost.total; target.costCacheRead += cost.cacheRead; target.costInput += cost.input; target.costOutput += cost.output; }
+    return target;
   }
 
   for (const s of sessions) {
@@ -234,16 +239,19 @@ export function buildUsageData(options) {
       };
       if (!rec.total) rec.total = rec.input + rec.output + rec.cacheRead + rec.cacheWrite;
       const acct = PROVIDER_ACCOUNT[m.provider] || 'unknown';
+      const cost = estimateCost(m.model, rec, m.time);
+      if (!cost) unpricedRequests++;
       const day = dateKey(m.time);
-      if (!dayMap.has(day)) dayMap.set(day, { date: day, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, byProvider: {} });
+      if (!dayMap.has(day)) dayMap.set(day, { date: day, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0, byProvider: {} });
       const d = dayMap.get(day);
-      addInto(d, rec);
+      addInto(d, rec, cost);
       if (!d.byProvider[acct]) d.byProvider[acct] = blankUsage();
-      addInto(d.byProvider[acct], rec);
+      addInto(d.byProvider[acct], rec, cost);
       const modelKey = acct + '|' + m.model;
-      if (!modelMap.has(modelKey)) modelMap.set(modelKey, { model: m.model, provider: acct, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 });
-      addInto(modelMap.get(modelKey), rec);
+      if (!modelMap.has(modelKey)) modelMap.set(modelKey, { model: m.model, provider: acct, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0 });
+      addInto(modelMap.get(modelKey), rec, cost);
       accountTotals[acct] = (accountTotals[acct] || 0) + rec.total;
+      if (cost) accountCosts[acct] = (accountCosts[acct] || 0) + cost.total;
       sessionByProvider[acct] = (sessionByProvider[acct] || 0) + rec.total;
       sessionTotal += rec.total;
       requestCount++;
@@ -269,7 +277,8 @@ export function buildUsageData(options) {
     timezone: 'Asia/Shanghai (UTC+8)',
     accountLabels: ACCOUNT_LABELS,
     range: { start: start, end: end, days: rangeDays, weeks: weeks },
-    totals: { sessions: sessions.length, requests: requestCount, accounts: accountTotals },
+    totals: { sessions: sessions.length, requests: requestCount, accounts: accountTotals, costs: accountCosts, unpricedRequests: unpricedRequests },
+    pricing: pricingMeta(),
     credentials: readCredentialState(dshHome),
     days: Array.from(dayMap.values()).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }),
     models: Array.from(modelMap.values()).sort(function (a, b) { return b.total - a.total; }),
