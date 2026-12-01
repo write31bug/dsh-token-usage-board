@@ -17,7 +17,6 @@ function writeSession(dir, events) {
     fs.writeFileSync(path.join(dir, 'session.v4.jsonl'), lines, 'utf8');
     return;
   }
-  // 每个事件一帧；中间故意插一个 skippable frame 与一段尾部垃圾，验证解析容错
   const chunks = [];
   for (const e of events) chunks.push(zlib.zstdCompressSync(Buffer.from(JSON.stringify(e) + '\n', 'utf8')));
   const skippable = Buffer.alloc(8 + 3);
@@ -38,6 +37,8 @@ function fixtureHome() {
     { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
     { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 200000, cacheReadTokens: 3000000, cacheWriteTokens: 0, totalTokens: 4200000 } } },
     { type: 'assistant/message', seq: 3, time: t2, data: { turn: 1, step: 2, usage: { inputTokens: 500000, outputTokens: 100000, cacheReadTokens: 1000000, cacheWriteTokens: 0, totalTokens: 1600000 } } },
+    { type: 'model/selection', seq: 4, time: t2, data: { provider: 'deepseek-official', model: 'deepseek-v4-pro' } },
+    { type: 'assistant/message', seq: 5, time: t2, data: { turn: 1, step: 3, usage: { inputTokens: 1000000, outputTokens: 100000, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1100000 } } },
   ];
   const eventsB = [
     { type: 'session', version: 4, id: 'sess-b', cwd: 'D:/ws2', createdAt: t1 },
@@ -49,27 +50,42 @@ function fixtureHome() {
   return home;
 }
 
-test('buildUsageData：token 聚合、A/B 归属与费用计算', () => {
+test('buildUsageData：token 聚合、A/B 归属、flash/pro 拆分与费用计算', () => {
   const home = fixtureHome();
   const now = bjMs(2026, 12, 8, 0, 0);
   const data = buildUsageData({ dshHome: home, nowMs: now });
-  assert.equal(data.totals.requests, 3);
+  assert.equal(data.totals.requests, 4);
   assert.equal(data.totals.sessions, 2);
   assert.equal(data.totals.accounts.A, 1000000);
-  assert.equal(data.totals.accounts.B, 5800000);
-  // B：msg1 空闲 1.86 + msg2 高峰 1.84；A：空闲输入 1.0
-  assert.ok(Math.abs(data.totals.costs.B - 3.7) < 1e-9);
+  assert.equal(data.totals.accounts.B, 6900000);
+  // B：flash 3.7（空闲 1.86 + 高峰 1.84）+ pro 高峰 11.7；A：空闲输入 1.0
+  assert.ok(Math.abs(data.totals.costs.B - 15.4) < 1e-9);
   assert.ok(Math.abs(data.totals.costs.A - 1.0) < 1e-9);
   assert.equal(data.totals.unpricedRequests, 0);
   assert.equal(data.days.length, 1);
   assert.equal(data.days[0].date, '2026-12-07');
-  assert.equal(data.days[0].total, 6800000);
-  assert.ok(Math.abs(data.days[0].cost - 4.7) < 1e-9);
-  assert.ok(Math.abs(data.days[0].byProvider.B.cost - 3.7) < 1e-9);
+  assert.equal(data.days[0].total, 7900000);
+  assert.ok(Math.abs(data.days[0].cost - 16.4) < 1e-9);
+  assert.ok(Math.abs(data.days[0].byProvider.B.cost - 15.4) < 1e-9);
+  // 单日按模型拆分：flash 与 pro 分开计价
+  const dayFlash = data.days[0].byModel['deepseek-flash'];
+  const dayPro = data.days[0].byModel['deepseek-v4-pro'];
+  assert.ok(dayFlash && dayPro);
+  // 按模型键聚合：A 路由与 B 路由的 flash 合并到同一模型行（providers 记录来源）
+  assert.equal(dayFlash.total, 6800000);
+  assert.ok(Math.abs(dayFlash.cost - 4.7) < 1e-9);
+  assert.equal(dayFlash.peak, 1);
+  assert.equal(dayFlash.offPeak, 2);
+  assert.ok(dayFlash.providers.A && dayFlash.providers.B);
+  assert.equal(dayPro.total, 1100000);
+  assert.ok(Math.abs(dayPro.cost - 11.7) < 1e-9);
+  assert.equal(dayPro.peak, 1);
+  assert.equal(dayPro.offPeak, 0);
   const flashB = data.models.find(function (m) { return m.model === 'deepseek-flash' && m.provider === 'B'; });
-  assert.ok(flashB);
-  assert.equal(flashB.total, 5800000);
+  const proB = data.models.find(function (m) { return m.model === 'deepseek-v4-pro' && m.provider === 'B'; });
+  assert.ok(flashB && proB);
   assert.ok(Math.abs(flashB.cost - 3.7) < 1e-9);
+  assert.ok(Math.abs(proB.cost - 11.7) < 1e-9);
   assert.ok(data.pricing && data.pricing.models.length === 2);
   fs.rmSync(home, { recursive: true, force: true });
 });
