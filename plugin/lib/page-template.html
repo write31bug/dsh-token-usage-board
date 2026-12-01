@@ -423,7 +423,7 @@ tr.day-row:hover td { background: #f7fafd; }
         var prov = Object.keys(m.providers || {}).map(function (x) { return x === 'A' ? 'A 账号' : x === 'B' ? 'B Key' : '其他'; }).join('/');
         var hit = (m.cacheRead + m.input) > 0 ? ((m.cacheRead / (m.cacheRead + m.input)) * 100).toFixed(1) + '%' : '—';
         var costCell = pi ? esc(fmtMoney(m.cost || 0)) : '—（无价目）';
-        var rateNote = pi ? ' · ' + pi.label + ' 高峰 未命中 ¥' + pi.peak.cacheMiss + ' / 输出 ¥' + pi.peak.output + '，空闲 ¥' + pi.offPeak.cacheMiss + ' / ¥' + pi.offPeak.output : '';
+        var rateNote = (pi ? ' · ' + pi.label + ' 高峰 未命中 ¥' + pi.peak.cacheMiss + ' / 输出 ¥' + pi.peak.output + '，空闲 ¥' + pi.offPeak.cacheMiss + ' / ¥' + pi.offPeak.output : '') + (m.unpriced > 0 ? ' · ' + m.unpriced + ' 次无价目未计费' : '');
         return '<tr><td>' + esc(m.model) + '<div class="sub" style="margin:0">' + esc(prov) + esc(rateNote) + '</div></td>' +
           '<td>' + m.requests + '（高峰 ' + m.peak + ' / 空闲 ' + m.offPeak + '）</td>' +
           '<td>' + fmtTokens(m.input) + '</td><td>' + fmtTokens(m.output) + '</td><td>' + fmtTokens(m.cacheRead) + '</td><td>' + hit + '</td><td>' + costCell + '</td><td><strong>' + fmtTokens(m.total) + '</strong></td></tr>';

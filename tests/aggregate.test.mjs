@@ -129,3 +129,33 @@ test('updateCredentialHistory：变化才记录', () => {
   assert.equal(r3[1].apiKey, 'bbb');
   fs.rmSync(home, { recursive: true, force: true });
 });
+
+
+test('buildUsageData：垃圾日志文件不抛错、返回零统计', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-garbage-test-'));
+  fs.mkdirSync(path.join(home, 'sessions', 'ws', 'bad'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'sessions', 'ws', 'bad', 'session.v4.jsonl.zstd'), Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]));
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(data.totals.requests, 0);
+  assert.equal(data.days.length, 0);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('buildUsageData：尾部损坏只丢损坏帧，保留已读部分', { skip: !hasZstdCompress }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tail-test-'));
+  const dir = path.join(home, 'sessions', 'ws', 'sess');
+  fs.mkdirSync(dir, { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 2, 0);
+  const events = [
+    { type: 'session', version: 4, id: 'sess', cwd: 'D:/ws', createdAt: t1 },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+  ];
+  const frames = events.map(function (e) { return zlib.zstdCompressSync(Buffer.from(JSON.stringify(e) + '\n', 'utf8')); });
+  const tail = frames[2].subarray(0, Math.floor(frames[2].length / 2)); // 最后一帧截断
+  fs.writeFileSync(path.join(dir, 'session.v4.jsonl.zstd'), Buffer.concat([frames[0], frames[1], tail]));
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(data.totals.requests, 0); // 消息帧损坏，安全丢弃
+  assert.equal(data.totals.sessions, 1); // 会话头仍在
+  fs.rmSync(home, { recursive: true, force: true });
+});

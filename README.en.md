@@ -9,7 +9,7 @@ A local-first token usage dashboard for [DeepSeek Harness](https://github.com/de
 - Heatmap by day / week / cumulative, colored by total tokens or uncached tokens;
 - Per-account (A = signed-in DeepSeek account route, B = API-key route) and per-model breakdown;
 - API-key fingerprint (SHA-256, 12 chars) and change hints;
-- Last-14-days table with requests, uncached input, output, cache read, hit rate and total.
+- Daily table (10 days by default; 7/14/30/90 presets or a custom date range) with requests, uncached input, output, cache read, hit rate, estimated cost and total; click any day for the flash/pro split.
 
 Screenshots: see the Chinese README (`README.md`) or the repository root.
 
