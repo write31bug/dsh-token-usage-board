@@ -17,7 +17,7 @@ Screenshots: see the Chinese README (`README.md`) or the repository root.
 ### Via DSH plugin index (recommended)
 
 1. Enable the experimental **Custom plugin indexes** bundle in Plugins;
-2. Open **Discover → Manage index sources** and add the index URL (see [PUBLISHING.md](PUBLISHING.md));
+2. Open **Discover → Manage index sources** and add `https://write31bug.github.io/dsh-token-usage-board/market/index.json`;
 3. Search for `Token Usage Board`, install and restart DSH.
 
 ### Via npm

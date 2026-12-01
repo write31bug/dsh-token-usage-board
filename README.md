@@ -29,7 +29,7 @@ DeepSeek Harness 的 Token 用量看板：热力图 + 统计卡 + **缓存/非�
 ### 方式一：DSH 插件（推荐）
 
 1. 插件页开启实验性「自定义插件索引」；
-2. 「发现」→「管理索引源…」→ 添加索引地址（发布后的稳定地址，格式见 [PUBLISHING.md](PUBLISHING.md)）；
+2. 「发现」→「管理索引源…」→ 添加索引地址 `https://write31bug.github.io/dsh-token-usage-board/market/index.json`；
 3. 搜索 `Token Usage Board` 或 `dsh-token-usage-board`，安装后重启 DSH。
 
 ### 方式二：npm

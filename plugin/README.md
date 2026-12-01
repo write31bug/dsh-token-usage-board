@@ -40,7 +40,7 @@ dsh plugin --profile desktop add dsh-token-usage-board
 
 ## 更多
 
-- 源码仓库：https://gitee.com/wehaohao/dsh-token-usage-board （发布到 GitHub 时同步更新）；
+- 源码仓库：https://github.com/write31bug/dsh-token-usage-board
 - 项目说明、截图与 standalone 版本见仓库根目录 README。
 
 ## License

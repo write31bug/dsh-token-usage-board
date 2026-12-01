@@ -4,7 +4,7 @@
 
 ## 0. 先确认托管地址
 
-当前项目按 **Gitee 仓库**填写了 URL（`https://gitee.com/wehaohao/dsh-token-usage-board`）。如果最终用 GitHub，请先全局替换这三处：
+当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布；npm 包尚未发布（见第 2 步）。以下记录已完成情况与剩余步骤，URL 已切换到 GitHub：
 
 - `plugin/package.json`：`repository` / `homepage` / `bugs`
 - `market/index.json`：插件条目的 `homepage` / `repository`
@@ -50,9 +50,9 @@ npm pack --dry-run
 
 如果临时想用镜像验证，可配置 `npm config set registry https://registry.npmmirror.com`（发布仍需官方 registry）。
 
-## 3. 推送代码仓库
+## 3. 推送代码仓库（已完成）
 
-先在 GitHub（或 Gitee）新建空仓库 `dsh-token-usage-board`，然后：
+仓库：https://github.com/write31bug/dsh-token-usage-board（`master` 已推送，tag `v0.1.0` 已推送）。重复推送命令：
 
 ```powershell
 cd D:\work\project\dsh-token-usage-board
@@ -62,9 +62,16 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-## 4. 托管插件索引（format 1）
+## 4. 托管插件索引（已完成）
 
 索引文件是 `market/index.json`，图标是 `market/icon.svg`。DSH 要求：HTTPS、**不跟随重定向**、2xx、最终地址；图标可以相对索引地址解析。
+
+当前稳定地址：
+
+```text
+https://write31bug.github.io/dsh-token-usage-board/market/index.json
+https://write31bug.github.io/dsh-token-usage-board/market/icon.svg
+```
 
 ### 方案 A：GitHub Pages（推荐）
 
