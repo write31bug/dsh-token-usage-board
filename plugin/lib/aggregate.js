@@ -1,0 +1,284 @@
+// 会话日志聚合：standalone 脚本与 DSH 插件共用同一份口径。
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
+
+const TZ_MS = 8 * 3600 * 1000;
+export const PROVIDER_ACCOUNT = { 'deepseek-official': 'B', 'deepseek-account': 'A' };
+export const ACCOUNT_LABELS = { A: 'A · DeepSeek 登录账号', B: 'B · DeepSeek API Key', unknown: '其他路由（未识别 provider）' };
+
+function dateKey(ms) { return new Date(ms + TZ_MS).toISOString().slice(0, 10); }
+function addDays(dateStr, n) {
+  const p = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2]) + n * 86400000).toISOString().slice(0, 10);
+}
+function weekday(dateStr) {
+  const p = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+}
+function daysBetween(a, b) {
+  const pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+  return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+}
+
+function frameSize(buf, start) {
+  let o = start;
+  if (buf.readUInt32LE(o) !== 0xFD2FB528) return -1;
+  o += 4;
+  const fhd = buf[o]; o += 1;
+  const fcsFlag = (fhd >> 6) & 3, singleSegment = (fhd >> 5) & 1, checksum = (fhd >> 2) & 1, dictFlag = fhd & 3;
+  if (!singleSegment) o += 1;
+  o += [0, 1, 2, 4][dictFlag];
+  o += fcsFlag === 0 ? (singleSegment ? 1 : 0) : [2, 4, 8][fcsFlag - 1];
+  for (;;) {
+    const bh = buf.readUIntLE(o, 3); o += 3;
+    const last = bh & 1, type = (bh >> 1) & 3, size = (bh >> 3) & 0x1FFFFF;
+    o += type === 1 ? 1 : size;
+    if (last) break;
+  }
+  if (checksum) o += 4;
+  return o - start;
+}
+function readSessionLog(file) {
+  const raw = fs.readFileSync(file);
+  if (raw.length < 4 || raw.readUInt32LE(0) !== 0xFD2FB528) return raw.toString('utf8');
+  if (typeof zlib.zstdDecompressSync !== 'function') {
+    throw new Error('当前 Node 不支持 zlib.zstdDecompressSync，请升级到 Node >= 22.15（现在是 ' + process.version + '）');
+  }
+  const parts = [];
+  let off = 0;
+  while (off < raw.length) {
+    const sz = frameSize(raw, off);
+    if (sz <= 0) throw new Error('无法解析 zstd 帧: ' + file + ' @' + off);
+    parts.push(zlib.zstdDecompressSync(raw.subarray(off, off + sz)).toString('utf8'));
+    off += sz;
+  }
+  return parts.join('');
+}
+function findSessionFiles(root) {
+  const out = [];
+  function walk(dir, depth) {
+    if (depth > 4) return;
+    let ents = [];
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full, depth + 1);
+      else if (/^session\.v4\.jsonl(\.zstd)?$/.test(e.name)) out.push(full);
+    }
+  }
+  walk(root, 0);
+  return out.sort();
+}
+function parseSession(file) {
+  const events = readSessionLog(file).split('\n').filter(Boolean).map(function (line) {
+    try { return JSON.parse(line); } catch { return null; }
+  }).filter(Boolean);
+  const header = events.find(function (e) { return e.type === 'session'; }) || {};
+  const routes = [];
+  const turns = new Map();
+  const titles = [];
+  const steps = new Set();
+  const messages = [];
+  for (const e of events) {
+    if (!e || typeof e.time !== 'number') continue;
+    if (e.type === 'model/selection' && e.data && e.data.provider) {
+      routes.push({ seq: e.seq, provider: e.data.provider, model: e.data.model });
+    } else if (e.type === 'request/header') {
+      const c = e.data && e.data.header && e.data.header.config;
+      if (c && c.provider) routes.push({ seq: e.seq, provider: c.provider, model: c.model });
+    } else if (e.type === 'assistant/message' && e.data && e.data.usage) {
+      messages.push({ seq: e.seq, time: e.time, turn: e.data.turn, usage: e.data.usage });
+    } else if (e.type === 'turn/start' && e.data && typeof e.data.turn === 'number') {
+      const t = turns.get(e.data.turn) || {}; t.start = e.time; turns.set(e.data.turn, t);
+    } else if (e.type === 'turn/end' && e.data && typeof e.data.turn === 'number') {
+      const t = turns.get(e.data.turn) || {}; t.end = e.time; turns.set(e.data.turn, t);
+    } else if (e.type === 'step/end' && e.data && typeof e.data.turn === 'number' && typeof e.data.step === 'number') {
+      steps.add(e.data.turn + ':' + e.data.step);
+    } else if (e.type === 'session/title' && e.data && e.data.title) {
+      titles.push({ time: e.time, title: e.data.title });
+    }
+  }
+  routes.sort(function (a, b) { return a.seq - b.seq; });
+  function routeAt(seq) {
+    let found = null;
+    for (const r of routes) { if (r.seq <= seq) found = r; else break; }
+    return found || routes[0] || null;
+  }
+  const turnProvider = new Map();
+  const msgs = messages.map(function (m) {
+    const r = routeAt(m.seq);
+    const provider = r ? r.provider : 'unknown';
+    const model = r && r.model ? r.model : 'unknown';
+    if (m.turn != null && !turnProvider.has(m.turn)) turnProvider.set(m.turn, provider);
+    return { time: m.time, turn: m.turn, provider: provider, model: model, usage: m.usage };
+  });
+  const completedTurns = [];
+  turns.forEach(function (t, turnNo) {
+    if (typeof t.start === 'number' && typeof t.end === 'number' && t.end >= t.start) {
+      completedTurns.push({
+        turn: turnNo, start: t.start, end: t.end, ms: t.end - t.start,
+        provider: turnProvider.get(turnNo) || (routes[0] ? routes[0].provider : 'unknown'),
+      });
+    }
+  });
+  completedTurns.sort(function (a, b) { return a.start - b.start; });
+  let title = '';
+  if (titles.length) title = titles[titles.length - 1].title;
+  else if (header.cwd) title = path.basename(header.cwd);
+  else title = '未命名会话';
+  return {
+    file: file,
+    id: header.id || path.basename(path.dirname(file)),
+    cwd: header.cwd || '',
+    createdAt: header.createdAt || 0,
+    title: title,
+    messages: msgs,
+    turns: completedTurns,
+    stepCount: steps.size,
+  };
+}
+
+// ---------- 凭据指纹（只做本地区分，不读取/输出密钥明文） ----------
+// DSH 的会话日志不记录 Key/账号身份，这里从 ~/.dsh/.credentials.yaml 取当前凭据，
+// 只保留 SHA-256 指纹前 12 位，用于在页面上提示“Key 变没变”。
+const HISTORY_MAX = 100;
+function fingerprint(value) {
+  if (typeof value !== 'string' || !value) return null;
+  return crypto.createHash('sha256').update(value).digest('hex').slice(0, 12);
+}
+function credentialHistoryPath(dshHome) {
+  return path.join(dshHome, 'token-usage-board', 'credential-history.json');
+}
+export function readCredentialState(dshHome) {
+  let text = '';
+  try { text = fs.readFileSync(path.join(dshHome, '.credentials.yaml'), 'utf8'); } catch { return { available: false, apiKey: { present: false, fingerprint: null }, account: { present: false, fingerprint: null } }; }
+  const keyMatch = text.match(/^\s*DEEPSEEK_API_KEY:\s*([^\s#]+)\s*$/m);
+  const accountBlock = text.indexOf('deepseek-account-platform/default:');
+  const account = accountBlock >= 0;
+  let accountFingerprint = null;
+  if (account) {
+    const seg = text.slice(accountBlock, accountBlock + 600);
+    const tokenMatch = seg.match(/^\s*token:\s*([^\s#]+)\s*$/m);
+    accountFingerprint = tokenMatch ? fingerprint(tokenMatch[1]) : null;
+  }
+  return {
+    available: true,
+    apiKey: { present: !!keyMatch, fingerprint: keyMatch ? fingerprint(keyMatch[1]) : null, ref: 'DEEPSEEK_API_KEY' },
+    account: { present: account, fingerprint: accountFingerprint },
+  };
+}
+export function readCredentialHistory(dshHome) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(credentialHistoryPath(dshHome), 'utf8'));
+    return Array.isArray(parsed.records) ? parsed.records : [];
+  } catch { return []; }
+}
+export function updateCredentialHistory(dshHome, state, nowMs) {
+  const records = readCredentialHistory(dshHome);
+  const last = records.length ? records[records.length - 1] : null;
+  const next = {
+    at: new Date(nowMs || Date.now()).toISOString(),
+    apiKey: state.apiKey ? state.apiKey.fingerprint : null,
+    apiKeyPresent: !!(state.apiKey && state.apiKey.present),
+    accountPresent: !!(state.account && state.account.present),
+  };
+  const changed = !last || last.apiKey !== next.apiKey || last.apiKeyPresent !== next.apiKeyPresent || last.accountPresent !== next.accountPresent;
+  if (changed) {
+    records.push(next);
+    while (records.length > HISTORY_MAX) records.shift();
+    try {
+      fs.mkdirSync(path.dirname(credentialHistoryPath(dshHome)), { recursive: true });
+      fs.writeFileSync(credentialHistoryPath(dshHome), JSON.stringify({ version: 1, records: records }, null, 2), 'utf8');
+    } catch { /* 写历史失败不影响看板 */ }
+  }
+  return records;
+}
+
+export function buildUsageData(options) {
+  const opts = options || {};
+  const dshHome = path.resolve(opts.dshHome || process.env.DSH_HOME || path.join(os.homedir(), '.dsh'));
+  const sessionsDir = path.join(dshHome, 'sessions');
+  if (!fs.existsSync(sessionsDir)) throw new Error('找不到会话目录: ' + sessionsDir);
+  const files = findSessionFiles(sessionsDir);
+  const sessions = files.map(parseSession);
+
+  const dayMap = new Map();
+  const modelMap = new Map();
+  const turnList = [];
+  const accountTotals = { A: 0, B: 0, unknown: 0 };
+  const sessionsOut = [];
+  let requestCount = 0;
+
+  function blankUsage() { return { requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 }; }
+  function addInto(target, rec) {
+    target.requests += 1;
+    target.input += rec.input; target.output += rec.output;
+    target.cacheRead += rec.cacheRead; target.cacheWrite += rec.cacheWrite;
+    target.total += rec.total;
+  }
+
+  for (const s of sessions) {
+    const sessionByProvider = { A: 0, B: 0, unknown: 0 };
+    let sessionTotal = 0;
+    for (const m of s.messages) {
+      const u = m.usage || {};
+      const rec = {
+        input: Number(u.inputTokens) || 0,
+        output: Number(u.outputTokens) || 0,
+        cacheRead: Number(u.cacheReadTokens) || 0,
+        cacheWrite: Number(u.cacheWriteTokens) || 0,
+        total: Number(u.totalTokens) || 0,
+      };
+      if (!rec.total) rec.total = rec.input + rec.output + rec.cacheRead + rec.cacheWrite;
+      const acct = PROVIDER_ACCOUNT[m.provider] || 'unknown';
+      const day = dateKey(m.time);
+      if (!dayMap.has(day)) dayMap.set(day, { date: day, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, byProvider: {} });
+      const d = dayMap.get(day);
+      addInto(d, rec);
+      if (!d.byProvider[acct]) d.byProvider[acct] = blankUsage();
+      addInto(d.byProvider[acct], rec);
+      const modelKey = acct + '|' + m.model;
+      if (!modelMap.has(modelKey)) modelMap.set(modelKey, { model: m.model, provider: acct, requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 });
+      addInto(modelMap.get(modelKey), rec);
+      accountTotals[acct] = (accountTotals[acct] || 0) + rec.total;
+      sessionByProvider[acct] = (sessionByProvider[acct] || 0) + rec.total;
+      sessionTotal += rec.total;
+      requestCount++;
+    }
+    for (const t of s.turns) {
+      turnList.push({ ms: t.ms, provider: PROVIDER_ACCOUNT[t.provider] || 'unknown', date: dateKey(t.start), turn: t.turn, session: s.id });
+    }
+    sessionsOut.push({
+      id: s.id, title: s.title, cwd: s.cwd, createdAt: s.createdAt,
+      total: sessionTotal, requests: s.messages.length, turns: s.turns.length, steps: s.stepCount, byProvider: sessionByProvider,
+    });
+  }
+
+  const end = dateKey(opts.nowMs || Date.now());
+  let start = addDays(end, -364);
+  while (weekday(start) !== 0) start = addDays(start, -1);
+  const rangeDays = daysBetween(start, end) + 1;
+  const weeks = Math.ceil(rangeDays / 7);
+
+  return {
+    generatedAt: new Date(opts.nowMs || Date.now()).toISOString(),
+    dshHome: dshHome,
+    timezone: 'Asia/Shanghai (UTC+8)',
+    accountLabels: ACCOUNT_LABELS,
+    range: { start: start, end: end, days: rangeDays, weeks: weeks },
+    totals: { sessions: sessions.length, requests: requestCount, accounts: accountTotals },
+    credentials: readCredentialState(dshHome),
+    days: Array.from(dayMap.values()).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }),
+    models: Array.from(modelMap.values()).sort(function (a, b) { return b.total - a.total; }),
+    turns: turnList,
+    sessions: sessionsOut.sort(function (a, b) { return b.createdAt - a.createdAt; }),
+  };
+}
+
+export function renderUsageHtml(template, data) {
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return template.split('__DATA_JSON__').join(json).split('__GENERATED__').join(data.generatedAt);
+}

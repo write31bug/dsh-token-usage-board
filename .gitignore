@@ -1,0 +1,21 @@
+# 生成物（重新运行 build_usage_dashboard.mjs 即可产出）
+/index.html
+/usage.json
+
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+.tmp-*
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 临时文件
+*.tmp
+*.temp

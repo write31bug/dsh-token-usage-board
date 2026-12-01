@@ -1,0 +1,4 @@
+# 把 dsh-token-usage-board 挂进当前 profile 的插件图。
+- insert:
+    - id: token-usage-board
+      name: dsh-token-usage-board

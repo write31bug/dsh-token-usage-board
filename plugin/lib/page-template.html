@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH Token 用量看板</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #f7f8fa; color: #1f2328; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 40px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: .2px; }
+.sub { font-size: 12px; color: #8a919c; margin: 0; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.chip { border: 1px solid #e6e9ee; background: #fff; color: #5b6470; font-size: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all .15s; }
+.chip:hover { border-color: #c9ced6; }
+.chip.on { background: #111; color: #fff; border-color: #111; }
+.card { background: #fff; border: 1px solid #eceef2; border-radius: 18px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(16,24,40,.03); }
+.stats { display: grid; grid-template-columns: repeat(6, 1fr); padding: 8px 6px; }
+.stat { padding: 10px 18px; text-align: center; position: relative; min-width: 0; }
+.stat + .stat::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; border-left: 1px solid #eef0f3; }
+.stat .v { font-size: 20px; font-weight: 600; letter-spacing: .2px; white-space: nowrap; }
+.stat .l { font-size: 12px; color: #8a919c; margin-top: 6px; }
+.stat .s { font-size: 11px; color: #b3bac3; margin-top: 3px; line-height: 1.35; }
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.card-head h2 { font-size: 14px; margin: 0; font-weight: 600; }
+.controls { display: flex; gap: 16px; align-items: center; }
+.tab { border: 0; background: none; color: #9aa1ab; font-size: 13px; cursor: pointer; padding: 2px 0; }
+.tab.on { color: #1f2328; font-weight: 600; }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; justify-content: start; }
+.cell { width: 13px; height: 13px; border-radius: 3px; background: #eef1f5; }
+.cell.l1 { background: #dbeafe; }
+.cell.l2 { background: #93c5fd; }
+.cell.l3 { background: #3b82f6; }
+.cell.l4 { background: #1d4ed8; }
+.cell.blank { background: transparent; }
+.months { position: relative; height: 16px; margin-bottom: 6px; font-size: 11px; color: #9aa1ab; }
+.mcell { position: absolute; top: 0; white-space: nowrap; }
+.legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 10px; font-size: 11px; color: #9aa1ab; }
+.legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid3 .card { margin-bottom: 16px; }
+.grid3 .row .name { width: 112px; }
+.grid3 .row .num { width: 86px; }
+.grid3 .row .num:last-child { width: 52px; }
+.sep { width: 1px; height: 14px; background: #eceef2; }
+.credbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 14px; font-size: 12px; }
+.cred { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid #eceef2; border-radius: 999px; background: #fff; color: #6b7280; }
+.cred.warn { border-color: #f2d6a2; background: #fdf6e8; color: #8a5a00; }
+.hint { font-size: 11px; color: #a6adb7; margin-top: 12px; line-height: 1.5; }
+h2.sec { font-size: 13px; margin: 0 0 12px; color: #3c4450; font-weight: 600; }
+.rows { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.row .name { width: 170px; color: #3c4450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .bar { flex: 1; height: 6px; background: #f0f2f5; border-radius: 3px; overflow: hidden; }
+.row .bar i { display: block; height: 100%; background: #3b82f6; border-radius: 3px; }
+.row .num { width: 100px; text-align: right; color: #5b6470; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #eef2f7; color: #5b6470; margin-left: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid #f1f3f6; font-variant-numeric: tabular-nums; color: #4b5563; white-space: nowrap; }
+th { color: #9aa1ab; font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+.foot { font-size: 11px; color: #a6adb7; margin-top: 6px; text-align: center; line-height: 1.7; }
+.empty-note { font-size: 12px; color: #9aa1ab; padding: 14px 2px; }
+@media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, 1fr); } .grid3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } .grid3 { grid-template-columns: 1fr; } .stat + .stat::before { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Token 活动</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <div class="filters" id="filters"></div>
+  </header>
+  <div class="credbar" id="credbar"></div>
+  <section class="card stats" id="stats"></section>
+  <section class="card">
+    <div class="card-head">
+      <h2>Token 活动</h2>
+      <div class="controls">
+        <button class="tab on" data-metric="day">每天</button>
+        <button class="tab" data-metric="week">每周</button>
+        <button class="tab" data-metric="cumulative">累计总量</button>
+        <span class="sep"></span>
+        <button class="tab on" data-basis="total">总 token</button>
+        <button class="tab" data-basis="uncached">非缓存</button>
+      </div>
+    </div>
+    <div class="months" id="months"></div>
+    <div class="heat" id="heat"></div>
+    <div class="legend"><span>少</span><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><span>多</span></div>
+  </section>
+  <div class="grid3">
+    <section class="card"><h2 class="sec">按账号</h2><div class="rows" id="accounts"></div></section>
+    <section class="card"><h2 class="sec">按模型</h2><div class="rows" id="models"></div></section>
+    <section class="card"><h2 class="sec">Token 结构</h2><div class="rows" id="structure"></div><div class="hint" id="structureNote"></div></section>
+  </div>
+  <section class="card">
+    <div class="card-head"><h2>最近 14 天</h2></div>
+    <div id="days"></div>
+  </section>
+  <footer class="foot">数据来源：DeepSeek Harness 本地会话日志（~/.dsh/sessions）· 时区 Asia/Shanghai（UTC+8）<br>只统计 DSH 内发出的请求；缓存读与非缓存输入分列展示，费用未估算。生成于 <span id="generated"></span></footer>
+</div>
+<script>window.__DATA__ = __DATA_JSON__;</script>
+<script>
+(function () {
+  var DATA = window.__DATA__ || { days: [], models: [], turns: [], sessions: [], range: { start: '', end: '', days: 0, weeks: 0 }, totals: {} };
+  var state = { account: 'all', metric: 'day', basis: 'total' };
+  var range = DATA.range || {};
+  var dayMap = {};
+  (DATA.days || []).forEach(function (d) { dayMap[d.date] = d; });
+
+  function addDays(dateStr, n) {
+    var p = dateStr.split('-').map(Number);
+    var t = Date.UTC(p[0], p[1] - 1, p[2]) + n * 86400000;
+    var d = new Date(t);
+    var mm = ('0' + (d.getUTCMonth() + 1)).slice(-2);
+    var dd = ('0' + d.getUTCDate()).slice(-2);
+    return d.getUTCFullYear() + '-' + mm + '-' + dd;
+  }
+  function diffDays(a, b) {
+    var pa = a.split('-').map(Number), pb = b.split('-').map(Number);
+    return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+  }
+  function fmtTokens(n) {
+    var v = Number(n) || 0;
+    if (v >= 1e8) return (v / 1e8).toFixed(v >= 1e9 ? 1 : 2).replace(/\.0+$/, '') + ' 亿';
+    if (v >= 1e4) return (v / 1e4).toFixed(v >= 1e6 ? 1 : 2).replace(/\.0+$/, '') + ' 万';
+    return v.toLocaleString('zh-CN');
+  }
+  function fmtDuration(ms) {
+    if (!ms) return '—';
+    var s = Math.round(ms / 1000);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    if (h) return h + ' 小时 ' + m + ' 分';
+    if (m) return m + ' 分 ' + sec + ' 秒';
+    return sec + ' 秒';
+  }
+  var dates = [];
+  for (var i = 0; i < (range.days || 0); i++) dates.push(addDays(range.start, i));
+
+  function emptyPart() { return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, requests: 0 }; }
+  function dayParts(dateStr) {
+    var d = dayMap[dateStr];
+    if (!d) return emptyPart();
+    if (state.account === 'all') return { input: d.input || 0, output: d.output || 0, cacheRead: d.cacheRead || 0, cacheWrite: d.cacheWrite || 0, total: d.total || 0, requests: d.requests || 0 };
+    var p = d.byProvider && d.byProvider[state.account];
+    return p ? { input: p.input || 0, output: p.output || 0, cacheRead: p.cacheRead || 0, cacheWrite: p.cacheWrite || 0, total: p.total || 0, requests: p.requests || 0 } : emptyPart();
+  }
+  function dayValue(dateStr) {
+    var t = dayParts(dateStr);
+    return state.basis === 'uncached' ? (t.input + t.output) : t.total;
+  }
+  function dayRequests(dateStr) { return dayParts(dateStr).requests; }
+  function computeStats() {
+    var total = 0, input = 0, output = 0, cacheRead = 0, cacheWrite = 0, requests = 0, peak = 0, peakDate = '';
+    var active = [];
+    for (var i = 0; i < dates.length; i++) {
+      var dt = dates[i], p = dayParts(dt);
+      total += p.total; input += p.input; output += p.output; cacheRead += p.cacheRead; cacheWrite += p.cacheWrite; requests += p.requests;
+      if (p.total > peak) { peak = p.total; peakDate = dt; }
+      if (p.total > 0) active.push(dt);
+    }
+    var turns = (DATA.turns || []).filter(function (t) { return state.account === 'all' || t.provider === state.account; });
+    var longest = { ms: 0, date: '' };
+    for (var j = 0; j < turns.length; j++) if (turns[j].ms > longest.ms) longest = turns[j];
+    var longestStreak = 0, cur = 0;
+    for (var k = 0; k < active.length; k++) {
+      cur = (k > 0 && diffDays(active[k - 1], active[k]) === 1) ? cur + 1 : 1;
+      if (cur > longestStreak) longestStreak = cur;
+    }
+    var currentStreak = 0;
+    if (active.length) {
+      var last = active[active.length - 1];
+      if (diffDays(last, range.end) <= 1) {
+        currentStreak = 1;
+        for (var m = active.length - 2; m >= 0; m--) {
+          if (diffDays(active[m], active[m + 1]) === 1) currentStreak++; else break;
+        }
+      }
+    }
+    var cacheHit = cacheRead + input > 0 ? cacheRead / (cacheRead + input) : null;
+    return { total: total, input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, uncached: input + output, requests: requests, peak: peak, peakDate: peakDate, longest: longest, longestStreak: longestStreak, currentStreak: currentStreak, activeCount: active.length, lastActive: active.length ? active[active.length - 1] : '', cacheHit: cacheHit };
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function statCard(value, label, sub) {
+    return '<div class="stat"><div class="v">' + esc(value) + '</div><div class="l">' + esc(label) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</div>';
+  }
+  function renderStats() {
+    var s = computeStats();
+    var hit = s.cacheHit == null ? '—' : (s.cacheHit * 100).toFixed(1) + '%';
+    var html = '';
+    html += statCard(fmtTokens(s.total), '累计 Token 数', '缓存 ' + fmtTokens(s.cacheRead) + ' · 非缓存 ' + fmtTokens(s.uncached));
+    html += statCard(hit, '缓存命中率', '缓存读 ÷（缓存读+非缓存输入）');
+    html += statCard(fmtTokens(s.peak), 'Token 使用峰值', s.peakDate || '—');
+    html += statCard(fmtDuration(s.longest.ms), '最长任务用时', s.longest.date || '—');
+    html += statCard(s.longestStreak + ' 天', '最长连续天数', '活动 ' + s.activeCount + ' 天');
+    html += statCard(s.currentStreak + ' 天', '当前连续天数', s.lastActive ? '最近 ' + s.lastActive : '—');
+    document.getElementById('stats').innerHTML = html;
+  }
+  function renderFilters() {
+    var accounts = DATA.totals && DATA.totals.accounts ? DATA.totals.accounts : {};
+    var chips = [{ id: 'all', label: '全部' }];
+    ['A', 'B', 'unknown'].forEach(function (a) {
+      var label = (DATA.accountLabels && DATA.accountLabels[a]) || a;
+      if ((accounts[a] || 0) > 0 || a === 'A' || a === 'B') chips.push({ id: a, label: label });
+    });
+    document.getElementById('filters').innerHTML = chips.map(function (c) {
+      return '<button class="chip' + (state.account === c.id ? ' on' : '') + '" data-account="' + c.id + '">' + esc(c.label) + '</button>';
+    }).join('');
+  }
+  function renderHeat() {
+    var heat = document.getElementById('heat');
+    var months = document.getElementById('months');
+    var weeks = range.weeks || 0;
+    var weekTotals = [], cum = {}, running = 0;
+    for (var i = 0; i < dates.length; i++) { running += dayValue(dates[i]); cum[dates[i]] = running; }
+    for (var w = 0; w < weeks; w++) {
+      var s = 0;
+      for (var d = 0; d < 7; d++) { var dt = addDays(range.start, w * 7 + d); if (dt <= range.end) s += dayValue(dt); }
+      weekTotals.push(s);
+    }
+    function metricValue(dt, w) {
+      if (state.metric === 'week') return weekTotals[w];
+      if (state.metric === 'cumulative') return cum[dt] || 0;
+      return dayValue(dt);
+    }
+    var max = 0;
+    for (var w2 = 0; w2 < weeks; w2++) {
+      for (var d2 = 0; d2 < 7; d2++) {
+        var dt2 = addDays(range.start, w2 * 7 + d2);
+        if (dt2 > range.end) continue;
+        var v = metricValue(dt2, w2);
+        if (v > max) max = v;
+      }
+    }
+    function level(v) {
+      if (!v) return 0;
+      var r = max ? v / max : 0;
+      return r <= 0.08 ? 1 : r <= 0.3 ? 2 : r <= 0.6 ? 3 : 4;
+    }
+    var monthHtml = '', prevMonth = '';
+    for (var w3 = 0; w3 < weeks; w3++) {
+      var label = '';
+      for (var d3 = 0; d3 < 7; d3++) {
+        var dt3 = addDays(range.start, w3 * 7 + d3);
+        if (dt3 > range.end) break;
+        if (dt3.slice(8, 10) === '01') {
+          var m3 = dt3.slice(5, 7);
+          if (m3 !== prevMonth) { label = Number(m3) + '月'; prevMonth = m3; }
+          break;
+        }
+      }
+      if (label) monthHtml += '<span class="mcell" style="left:' + (w3 * 17) + 'px">' + label + '</span>';
+    }
+    months.innerHTML = monthHtml;
+    var cells = '';
+    for (var w4 = 0; w4 < weeks; w4++) {
+      for (var d4 = 0; d4 < 7; d4++) {
+        var dt4 = addDays(range.start, w4 * 7 + d4);
+        if (dt4 > range.end) { cells += '<i class="cell blank"></i>'; continue; }
+        var v4 = metricValue(dt4, w4);
+        var p4 = dayParts(dt4);
+        var basisLabel = state.basis === 'uncached' ? '非缓存' : '总 token';
+        var tip = dt4 + ' · ' + basisLabel + ' ' + fmtTokens(v4);
+        if (state.metric === 'week') tip = dt4 + ' 当周合计 · ' + basisLabel + ' ' + fmtTokens(v4);
+        else if (state.metric === 'cumulative') tip = dt4 + ' 累计（' + basisLabel + '）· ' + fmtTokens(v4);
+        tip += '（非缓存输入 ' + fmtTokens(p4.input) + ' · 输出 ' + fmtTokens(p4.output) + ' · 缓存读 ' + fmtTokens(p4.cacheRead) + '）';
+        cells += '<i class="cell l' + level(v4) + '" title="' + esc(tip) + '"></i>';
+      }
+    }
+    heat.innerHTML = cells;
+  }
+  function renderAccounts() {
+    var accounts = DATA.totals && DATA.totals.accounts ? DATA.totals.accounts : {};
+    var rows = ['A', 'B'];
+    if ((accounts.unknown || 0) > 0) rows.push('unknown');
+    var max = 0;
+    rows.forEach(function (a) { var v = accounts[a] || 0; if (v > max) max = v; });
+    var html = rows.map(function (a) {
+      var label = (DATA.accountLabels && DATA.accountLabels[a]) || a;
+      var v = accounts[a] || 0;
+      var pct = max ? Math.max(v > 0 ? 2 : 0, Math.round((v / max) * 100)) : 0;
+      return '<div class="row"><span class="name">' + esc(label) + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(v) + '</span></div>';
+    }).join('');
+    html += '<div class="empty-note">A 账号统计的是 DSH 内走「DeepSeek 账号」路由的请求；官网 / App 的用量不在本地日志里，因此这里不会出现。</div>';
+    document.getElementById('accounts').innerHTML = html;
+  }
+  function renderModels() {
+    var models = (DATA.models || []).filter(function (m) { return state.account === 'all' || m.provider === state.account; });
+    models = models.slice(0, 8);
+    if (!models.length) { document.getElementById('models').innerHTML = '<div class="empty-note">暂无数据</div>'; return; }
+    var max = models[0].total || 1;
+    document.getElementById('models').innerHTML = models.map(function (m) {
+      var pct = Math.max(2, Math.round((m.total / max) * 100));
+      var tag = m.provider === 'A' ? 'A 账号' : m.provider === 'B' ? 'B Key' : '未识别';
+      return '<div class="row"><span class="name">' + esc(m.model) + '<span class="tag">' + esc(tag) + '</span></span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(m.total) + '</span></div>';
+    }).join('');
+  }
+  function renderStructure() {
+    var s = computeStats();
+    var rows = [
+      { label: '非缓存输入', value: s.input, color: '#3b82f6' },
+      { label: '输出', value: s.output, color: '#10b981' },
+      { label: '缓存读', value: s.cacheRead, color: '#93c5fd' }
+    ];
+    if (s.cacheWrite > 0) rows.push({ label: '缓存写', value: s.cacheWrite, color: '#f59e0b' });
+    var max = 0;
+    rows.forEach(function (r) { if (r.value > max) max = r.value; });
+    var html = rows.map(function (r) {
+      var pct = max ? Math.max(r.value > 0 ? 2 : 0, Math.round((r.value / max) * 100)) : 0;
+      var share = s.total ? ((r.value / s.total) * 100).toFixed(1) + '%' : '—';
+      return '<div class="row"><span class="name">' + esc(r.label) + '</span><span class="bar"><i style="width:' + pct + '%;background:' + r.color + '"></i></span><span class="num">' + fmtTokens(r.value) + '</span><span class="num" style="width:60px;color:#9aa1ab">' + share + '</span></div>';
+    }).join('');
+    document.getElementById('structure').innerHTML = html;
+    var hit = s.cacheHit == null ? '—' : (s.cacheHit * 100).toFixed(1) + '%';
+    document.getElementById('structureNote').textContent = '缓存命中率 ' + hit + ' = 缓存读 ÷（缓存读 + 非缓存输入）。缓存读计入总量，但单价更低。';
+  }
+  function renderCredentials() {
+    var el = document.getElementById('credbar');
+    var c = DATA.credentials;
+    if (!c) { el.innerHTML = ''; return; }
+    var key = c.apiKey || {};
+    var acc = c.account || {};
+    var parts = [];
+    parts.push('<span class="cred">API Key 指纹 ' + esc(key.fingerprint ? key.fingerprint.slice(0, 8) : '未配置') + '</span>');
+    parts.push('<span class="cred">登录账号 ' + (acc.present ? '已登录' : '未登录') + '</span>');
+    var records = c.history || [];
+    var keyChanges = 0, loginChanges = 0, lastAt = '';
+    for (var i = 1; i < records.length; i++) {
+      if (records[i].apiKey !== records[i - 1].apiKey) { keyChanges++; lastAt = records[i].at; }
+      if (records[i].accountPresent !== records[i - 1].accountPresent) { loginChanges++; lastAt = records[i].at; }
+    }
+    if (keyChanges > 0) parts.push('<span class="cred warn" title="最近一次变更 ' + esc(lastAt) + '">检测到 ' + keyChanges + ' 次 Key 变更 · 历史用量未拆分</span>');
+    if (loginChanges > 0) parts.push('<span class="cred warn">登录状态变化 ' + loginChanges + ' 次</span>');
+    el.innerHTML = parts.join('');
+  }
+  function renderDays() {
+    var rows = [];
+    for (var i = dates.length - 1; i >= 0 && rows.length < 14; i--) {
+      var dt = dates[i];
+      if (dayParts(dt).total > 0) rows.push(dt);
+    }
+    if (!rows.length) { document.getElementById('days').innerHTML = '<div class="empty-note">暂无数据</div>'; return; }
+    var body = rows.map(function (dt) {
+      var p = dayParts(dt);
+      var hit = p.cacheRead + p.input > 0 ? ((p.cacheRead / (p.cacheRead + p.input)) * 100).toFixed(1) + '%' : '—';
+      return '<tr><td>' + esc(dt) + '</td><td>' + p.requests + '</td><td>' + fmtTokens(p.input) + '</td><td>' + fmtTokens(p.output) + '</td><td>' + fmtTokens(p.cacheRead) + '</td><td>' + hit + '</td><td><strong>' + fmtTokens(p.total) + '</strong></td></tr>';
+    }).join('');
+    document.getElementById('days').innerHTML = '<table><thead><tr><th>日期</th><th>请求</th><th>非缓存输入</th><th>输出</th><th>缓存读</th><th>命中率</th><th>合计</th></tr></thead><tbody>' + body + '</tbody></table>';
+  }
+  function renderSubtitle() {
+    var t = DATA.totals || {};
+    var parts = [];
+    parts.push('覆盖 ' + (t.sessions || 0) + ' 个会话');
+    parts.push('请求 ' + (t.requests || 0) + ' 次');
+    parts.push((range.start || '?') + ' 至 ' + (range.end || '?'));
+    parts.push('时区 Asia/Shanghai');
+    document.getElementById('subtitle').textContent = parts.join(' · ');
+    document.getElementById('generated').textContent = new Date(DATA.generatedAt || Date.now()).toLocaleString('zh-CN', { hour12: false });
+  }
+  function renderAll() {
+    renderFilters(); renderCredentials(); renderStats(); renderHeat(); renderAccounts(); renderModels(); renderStructure(); renderDays();
+  }
+  document.addEventListener('click', function (ev) {
+    var chip = ev.target.closest('[data-account]');
+    if (chip) { state.account = chip.getAttribute('data-account'); renderAll(); return; }
+    var metricTab = ev.target.closest('[data-metric]');
+    if (metricTab) {
+      state.metric = metricTab.getAttribute('data-metric');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-metric]'), function (b) { b.classList.toggle('on', b === metricTab); });
+      renderHeat();
+      return;
+    }
+    var basisTab = ev.target.closest('[data-basis]');
+    if (basisTab) {
+      state.basis = basisTab.getAttribute('data-basis');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-basis]'), function (b) { b.classList.toggle('on', b === basisTab); });
+      renderHeat();
+    }
+  });
+  renderSubtitle();
+  renderAll();
+})();
+</script>
+</body>
+</html>
