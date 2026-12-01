@@ -28,19 +28,23 @@ function frameSize(buf, start) {
   let o = start;
   if (buf.readUInt32LE(o) !== 0xFD2FB528) return -1;
   o += 4;
+  if (o >= buf.length) return -1;
   const fhd = buf[o]; o += 1;
   const fcsFlag = (fhd >> 6) & 3, singleSegment = (fhd >> 5) & 1, checksum = (fhd >> 2) & 1, dictFlag = fhd & 3;
   if (!singleSegment) o += 1;
   o += [0, 1, 2, 4][dictFlag];
   o += fcsFlag === 0 ? (singleSegment ? 1 : 0) : [2, 4, 8][fcsFlag - 1];
+  if (o > buf.length) return -1;
   for (;;) {
+    if (o + 3 > buf.length) return -1;
     const bh = buf.readUIntLE(o, 3); o += 3;
     const last = bh & 1, type = (bh >> 1) & 3, size = (bh >> 3) & 0x1FFFFF;
     o += type === 1 ? 1 : size;
+    if (o > buf.length) return -1;
     if (last) break;
   }
   if (checksum) o += 4;
-  return o - start;
+  return o > buf.length ? -1 : o - start;
 }
 function readSessionLog(file) {
   const raw = fs.readFileSync(file);
@@ -51,9 +55,22 @@ function readSessionLog(file) {
   const parts = [];
   let off = 0;
   while (off < raw.length) {
+    if (off + 4 > raw.length) break; // 尾部不足一个帧头，按截断处理
+    const magic = raw.readUInt32LE(off);
+    if (magic >= 0x184D2A50 && magic <= 0x184D2A5F) {
+      // zstd skippable frame：magic(4) + size(4) + payload
+      if (off + 8 > raw.length) break;
+      off += 8 + raw.readUInt32LE(off + 4);
+      continue;
+    }
+    if (magic !== 0xFD2FB528) break; // 未知数据（追加中/损坏），停止解析已读部分
     const sz = frameSize(raw, off);
-    if (sz <= 0) throw new Error('无法解析 zstd 帧: ' + file + ' @' + off);
-    parts.push(zlib.zstdDecompressSync(raw.subarray(off, off + sz)).toString('utf8'));
+    if (sz <= 0) break;
+    try {
+      parts.push(zlib.zstdDecompressSync(raw.subarray(off, off + sz)).toString('utf8'));
+    } catch {
+      break; // 单个帧解压失败：保留已成功读取的部分，不拖垮整个看板
+    }
     off += sz;
   }
   return parts.join('');
@@ -156,13 +173,13 @@ function credentialHistoryPath(dshHome) {
 export function readCredentialState(dshHome) {
   let text = '';
   try { text = fs.readFileSync(path.join(dshHome, '.credentials.yaml'), 'utf8'); } catch { return { available: false, apiKey: { present: false, fingerprint: null }, account: { present: false, fingerprint: null } }; }
-  const keyMatch = text.match(/^\s*DEEPSEEK_API_KEY:\s*([^\s#]+)\s*$/m);
+  const keyMatch = text.match(/^\s*DEEPSEEK_API_KEY:\s*["']?([^\s#"']+)["']?\s*$/m);
   const accountBlock = text.indexOf('deepseek-account-platform/default:');
   const account = accountBlock >= 0;
   let accountFingerprint = null;
   if (account) {
     const seg = text.slice(accountBlock, accountBlock + 600);
-    const tokenMatch = seg.match(/^\s*token:\s*([^\s#]+)\s*$/m);
+    const tokenMatch = seg.match(/^\s*token:\s*["']?([^\s#"']+)["']?\s*$/m);
     accountFingerprint = tokenMatch ? fingerprint(tokenMatch[1]) : null;
   }
   return {
