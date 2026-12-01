@@ -42,7 +42,7 @@ h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: .2px; }
 .grid3 .card { margin-bottom: 16px; }
 .grid3 .row .name { width: 112px; }
 .grid3 .row .num { width: 86px; }
-.grid3 .row .num:last-child { width: 52px; }
+.grid3 .row .num:last-child { width: 64px; }
 .sep { width: 1px; height: 14px; background: #eceef2; }
 .credbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 14px; font-size: 12px; }
 .cred { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid #eceef2; border-radius: 999px; background: #fff; color: #6b7280; }
@@ -291,6 +291,7 @@ th:first-child, td:first-child { text-align: left; }
   }
   function renderAccounts() {
     var accounts = DATA.totals && DATA.totals.accounts ? DATA.totals.accounts : {};
+    var costs = DATA.totals && DATA.totals.costs ? DATA.totals.costs : {};
     var rows = ['A', 'B'];
     if ((accounts.unknown || 0) > 0) rows.push('unknown');
     var max = 0;
@@ -299,10 +300,15 @@ th:first-child, td:first-child { text-align: left; }
       var label = (DATA.accountLabels && DATA.accountLabels[a]) || a;
       var v = accounts[a] || 0;
       var pct = max ? Math.max(v > 0 ? 2 : 0, Math.round((v / max) * 100)) : 0;
-      return '<div class="row"><span class="name">' + esc(label) + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(v) + '</span></div>';
+      return '<div class="row"><span class="name">' + esc(label) + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(v) + '</span><span class="num">' + fmtMoney(costs[a] || 0) + '</span></div>';
     }).join('');
-    html += '<div class="empty-note">A 账号统计的是 DSH 内走「DeepSeek 账号」路由的请求；官网 / App 的用量不在本地日志里，因此这里不会出现。</div>';
+    html += '<div class="empty-note">A 账号统计的是 DSH 内走「DeepSeek 账号」路由的请求；官网 / App 的用量不在本地日志里，因此这里不会出现。右侧数字为预估费用。</div>';
     document.getElementById('accounts').innerHTML = html;
+  }
+  function modelPriceInfo(model) {
+    var list = (DATA.pricing && DATA.pricing.models) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === model) return list[i];
+    return null;
   }
   function renderModels() {
     var models = (DATA.models || []).filter(function (m) { return state.account === 'all' || m.provider === state.account; });
@@ -312,7 +318,11 @@ th:first-child, td:first-child { text-align: left; }
     document.getElementById('models').innerHTML = models.map(function (m) {
       var pct = Math.max(2, Math.round((m.total / max) * 100));
       var tag = m.provider === 'A' ? 'A 账号' : m.provider === 'B' ? 'B Key' : '未识别';
-      return '<div class="row"><span class="name">' + esc(m.model) + '<span class="tag">' + esc(tag) + '</span></span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(m.total) + '</span></div>';
+      var pi = modelPriceInfo(m.model);
+      var tip = pi
+        ? pi.label + '（' + (DATA.pricing.unitLabel || '元/百万 tokens') + '）高峰：命中 ¥' + pi.peak.cacheHit + ' / 未命中 ¥' + pi.peak.cacheMiss + ' / 输出 ¥' + pi.peak.output + '；空闲：¥' + pi.offPeak.cacheHit + ' / ¥' + pi.offPeak.cacheMiss + ' / ¥' + pi.offPeak.output
+        : '价目表中没有该模型，费用未计入';
+      return '<div class="row"><span class="name" title="' + esc(tip) + '">' + esc(m.model) + '<span class="tag">' + esc(tag) + '</span></span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(m.total) + '</span><span class="num">' + (pi ? fmtMoney(m.cost || 0) : '—') + '</span></div>';
     }).join('');
   }
   function renderStructure() {
