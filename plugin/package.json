@@ -1,6 +1,6 @@
 {
   "name": "dsh-token-usage-board",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "DeepSeek Harness token usage dashboard: cached vs uncached tokens, estimated CNY cost, heatmap and account attribution from local session logs.",
   "type": "module",
   "main": "./lib/index.js",
