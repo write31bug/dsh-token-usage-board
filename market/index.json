@@ -43,8 +43,8 @@
         "zh": "Token 用量看板"
       },
       "description": {
-        "en": "Adds a Usage panel to DSH: cached vs uncached tokens, cache hit rate, daily/weekly/cumulative heatmap, per-account and per-model breakdown, A/B route attribution and credential fingerprint hints. Reads local session logs only, no network calls.",
-        "zh": "在 DSH 左侧栏新增「用量」面板：缓存/非缓存 Token 拆分、缓存命中率、每天/每周/累计热力图、按账号与模型统计、A/B 路由归属和凭据指纹提示。只读本机会话日志，不联网。"
+        "en": "Adds a Usage panel to DSH: cached vs uncached tokens, estimated CNY cost from DeepSeek's official price list, cache hit rate, daily/weekly/cumulative heatmap, per-account and per-model breakdown. Reads local session logs only, no network calls.",
+        "zh": "在 DSH 左侧栏新增「用量」面板：缓存/非缓存 Token 拆分、按 DeepSeek 官方价目估算人民币费用、缓存命中率、每天/每周/累计热力图、按账号与模型统计。只读本机会话日志，不联网。"
       },
       "icon": "icon.svg",
       "author": "haohao",
@@ -63,8 +63,8 @@
       },
       "versions": [
         {
-          "version": "0.1.0",
-          "publishTimestamp": 1796141590,
+          "version": "0.2.0",
+          "publishTimestamp": 1796142866,
           "source": {
             "type": "npm"
           },
