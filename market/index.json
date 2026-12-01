@@ -48,9 +48,9 @@
       },
       "icon": "icon.svg",
       "author": "haohao",
-      "homepage": "https://gitee.com/wehaohao/dsh-token-usage-board",
+      "homepage": "https://github.com/write31bug/dsh-token-usage-board",
       "repository": {
-        "url": "https://gitee.com/wehaohao/dsh-token-usage-board"
+        "url": "https://github.com/write31bug/dsh-token-usage-board"
       },
       "metadata": {
         "category": "observability",

@@ -29,11 +29,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://gitee.com/wehaohao/dsh-token-usage-board.git"
+    "url": "git+https://github.com/write31bug/dsh-token-usage-board.git"
   },
-  "homepage": "https://gitee.com/wehaohao/dsh-token-usage-board#readme",
+  "homepage": "https://github.com/write31bug/dsh-token-usage-board#readme",
   "bugs": {
-    "url": "https://gitee.com/wehaohao/dsh-token-usage-board/issues"
+    "url": "https://github.com/write31bug/dsh-token-usage-board/issues"
   },
   "engines": {
     "dsh": ">=0.2.0-rc.1 <0.3.0-0"
