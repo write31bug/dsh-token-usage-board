@@ -15,7 +15,7 @@
 ## 1. 本地验证
 
 ```powershell
-cd D:\work\project\dsh-token-usage-board
+cd <仓库目录>
 
 # 语法检查
 node --check plugin/lib/index.js
@@ -37,7 +37,7 @@ node -e "JSON.parse(require('fs').readFileSync('market/index.json','utf8')); con
 ## 2. 发布 npm 包（已完成，0.2.4）
 
 ```powershell
-cd D:\work\project\dsh-token-usage-board\plugin
+cd <仓库目录>\plugin
 npm login          # 首次需要，浏览器/2FA 登录
 npm publish        # 非 scope 包默认公开
 ```
@@ -58,7 +58,7 @@ npm pack --dry-run
 仓库：https://github.com/write31bug/dsh-token-usage-board（`master` 已推送，tag `v0.1.0` 已推送）。重复推送命令：
 
 ```powershell
-cd D:\work\project\dsh-token-usage-board
+cd <仓库目录>
 git remote add origin https://github.com/<你的用户名>/dsh-token-usage-board.git
 git push -u origin master
 git tag v0.1.0

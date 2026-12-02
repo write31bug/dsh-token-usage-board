@@ -21,9 +21,9 @@ DeepSeek Harness 的 Token 用量看板：热力图 + 统计卡 + **缓存/非�
 
 ## 截图
 
-| 插件内效果 | standalone 看板 |
-|---|---|
-| ![plugin](plugin-inapp.png) | ![standalone](preview.png) |
+![standalone 看板](preview.png)
+
+> 截图使用合成演示数据，不含真实用量。
 
 ## 安装
 
@@ -48,7 +48,7 @@ dsh plugin --profile desktop add dsh-token-usage-board
 在 DSH profile 里把依赖指到本地目录：
 
 ```json
-{ "dependencies": { "dsh-token-usage-board": "link:D:\\work\\project\\dsh-token-usage-board\\plugin" } }
+{ "dependencies": { "dsh-token-usage-board": "link:D:\\path\\to\\dsh-token-usage-board\\plugin" } }
 ```
 
 并把它加入 `dsh.profile.bundles`，然后 `pnpm install`。
@@ -110,7 +110,7 @@ DSH 会话日志只记录 provider（`deepseek-official` / `deepseek-account`）
 ## standalone 本地版
 
 ```powershell
-cd D:\work\project\dsh-token-usage-board
+cd <仓库目录>
 node .\build_usage_dashboard.mjs
 ```
 

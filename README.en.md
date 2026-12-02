@@ -65,7 +65,7 @@ Peak hours are 09:00–12:00 and 14:00–18:00 Beijing time, Monday–Friday exc
 ## Standalone HTML version
 
 ```powershell
-cd D:\work\project\dsh-token-usage-board
+cd <仓库目录>
 node .\build_usage_dashboard.mjs
 ```
 
