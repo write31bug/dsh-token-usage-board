@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6 — 2026-12-02
+
+- 新增本地化详情页：`locale/en.json`、`locale/zh.json` 声明 `meta.detail`，详情文档为 `docs/detail.en.md` 与 `docs/detail.zh.md`（含合成演示截图），DSH 发现页按界面语言显示英文/中文介绍；
+- `plugin/README.md` 改为英文优先的双语版本，npm 页面与 SEO 关键词同步；
+- `package.json` 补充 npm keywords（token-usage、cost-estimation、observability 等），发布内容增加 `locale/`、`docs/`。
 ## 0.2.5 — 2026-12-02
 
 - 元数据清理版本：`package.json` 作者改为 `haohao (https://github.com/write31bug)`，不再包含个人邮箱；
