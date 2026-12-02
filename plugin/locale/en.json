@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Token Usage Board",
+    "description": "Adds a Usage panel to DeepSeek Harness: cached vs uncached tokens, estimated CNY cost, cache hit rate, heatmap, per-account and per-model breakdown from local session logs.",
+    "detail": "docs/detail.en.md"
+  }
+}

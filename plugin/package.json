@@ -1,6 +1,6 @@
 {
   "name": "dsh-token-usage-board",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "DeepSeek Harness token usage dashboard: cached vs uncached tokens, estimated CNY cost, heatmap and account attribution from local session logs.",
   "type": "module",
   "main": "./lib/index.js",
@@ -13,7 +13,9 @@
     "lib",
     "cordis.patch.yml",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "locale",
+    "docs"
   ],
   "keywords": [
     "deepseek",
@@ -21,9 +23,13 @@
     "dsh",
     "dsh-plugin",
     "token",
-    "usage",
+    "token-usage",
+    "token-cost",
+    "cost-estimation",
+    "usage-dashboard",
+    "observability",
     "dashboard",
-    "observability"
+    "local-first"
   ],
   "author": "haohao (https://github.com/write31bug)",
   "license": "MIT",

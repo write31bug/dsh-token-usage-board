@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Token 用量看板",
+    "description": "在 DeepSeek Harness 左侧栏新增「用量」面板：缓存/非缓存 Token 拆分、按官方价目估算人民币费用、缓存命中率、热力图，以及按账号与模型统计，全部来自本机会话日志。",
+    "detail": "docs/detail.zh.md"
+  }
+}
