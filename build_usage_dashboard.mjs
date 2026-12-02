@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // DSH 本地 Token 用量看板生成器（standalone 版本）
-// 与 DSH 插件共用同一份聚合口径（plugin/lib/aggregate.js）。
+// 与 DSH 插件共用同一份聚合口径（lib/aggregate.js）。
 //
 // 用法:
 //   node build_usage_dashboard.mjs
@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildUsageData, renderUsageHtml, updateCredentialHistory } from './plugin/lib/aggregate.js';
+import { buildUsageData, renderUsageHtml, updateCredentialHistory } from './lib/aggregate.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -23,7 +23,7 @@ function argOf(name, fallback) {
 const DSH_HOME = path.resolve(argOf('dsh-home', process.env.DSH_HOME || path.join(os.homedir(), '.dsh')));
 const OUT_DIR = path.resolve(argOf('out', HERE));
 
-const template = fs.readFileSync(path.join(HERE, 'plugin', 'lib', 'page-template.html'), 'utf8');
+const template = fs.readFileSync(path.join(HERE, 'lib', 'page-template.html'), 'utf8');
 const data = buildUsageData({ dshHome: DSH_HOME, nowMs: Date.now() });
 if (data.credentials) {
   data.credentials = Object.assign({}, data.credentials, {

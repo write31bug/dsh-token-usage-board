@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolvePricingModel, isPeakAt, estimateCost, pricingMeta } from '../plugin/lib/pricing.js';
+import { resolvePricingModel, isPeakAt, estimateCost, pricingMeta } from '../lib/pricing.js';
 
 function bjMs(y, m, d, h, min) { return Date.UTC(y, m - 1, d, h - 8, min || 0); }
 // 2026-12-07 是周一

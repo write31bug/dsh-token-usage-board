@@ -6,9 +6,9 @@
 
 当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布，npm 包已发布 0.2.4（[npmjs.com/package/dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)）。以下记录已完成的步骤，URL 已切换到 GitHub：
 
-- `plugin/package.json`：`repository` / `homepage` / `bugs`
+- 根目录 `package.json`：`repository` / `homepage` / `bugs`
 - `market/index.json`：插件条目的 `homepage` / `repository`
-- `README.md` / `README.en.md` / `plugin/README.md` 中的仓库链接
+- `README.md` / `README.en.md` 中的仓库链接
 
 > 为什么推荐 GitHub：DSH 市场读取 `github.com` 仓库文件走官方 raw 主机，`gitlab.com` 走 API；其他主机（含 Gitee）回退到 git 部分克隆。安装源优先用 npm 时不受影响，但仓库放 GitHub 的详情页与生态曝光更好。
 
@@ -18,15 +18,13 @@
 cd <仓库目录>
 
 # 语法检查
-node --check plugin/lib/index.js
-node --check plugin/lib/aggregate.js
-node --check plugin/lib/client.js
+node --check lib/index.js
+node --check lib/aggregate.js
+node --check lib/client.js
 node --test tests/pricing.test.mjs tests/aggregate.test.mjs
 
 # 查看 npm 包内容（不会真的发布）
-cd plugin
 npm pack --dry-run
-cd ..
 
 # 确认索引 JSON 合法
 node -e "JSON.parse(require('fs').readFileSync('market/index.json','utf8')); console.log('index ok')"
@@ -37,7 +35,7 @@ node -e "JSON.parse(require('fs').readFileSync('market/index.json','utf8')); con
 ## 2. 发布 npm 包（已完成，0.2.4）
 
 ```powershell
-cd <仓库目录>\plugin
+cd <仓库目录>
 npm login          # 首次需要，浏览器/2FA 登录
 npm publish        # 非 scope 包默认公开
 ```
@@ -138,9 +136,9 @@ declarations: categories=[observability] labels=[local-only] sortKeys=[added]
 
 ## 7. 后续版本发布流程
 
-1. 改 `plugin/package.json` 的 `version`（如 0.1.1），更新 `CHANGELOG.md`；
+1. 改根目录 `package.json` 的 `version`（如 0.1.1），更新 `CHANGELOG.md`；
 2. 在 `market/index.json` 的 `versions` 数组**追加**新版本条目（保留旧版本，方便回滚），并更新 `publishTimestamp`；
-3. `cd plugin && npm publish`（启用了 staged publishing 的账号需在 npmjs.com 批准）；
+3. `npm publish`（在仓库根目录执行；启用了 staged publishing 的账号需在 npmjs.com 批准）；
 4. 提交并推送代码（Pages 会自动更新索引）；
 5. 用户侧在「发现」里刷新即可看到新版本。
 

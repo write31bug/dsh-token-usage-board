@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.8 — 2026-12-02
+
+仓库结构调整：插件包迁移到仓库根目录（`package.json` 即插件清单，`lib/`、`locale/`、`docs/`、`cordis.patch.yml` 移至根）。
+
+- 目标：满足 dsh-plugin.org 等目录「仓库根目录必须是可安装插件包」的收录要求（此前插件在 `plugin/` 子目录被拒）；
+- npm 包内容布局不变（仍是 `lib/`、`locale/`、`docs/`、`cordis.patch.yml`、README、LICENSE、package.json），已发布版本不受影响；
+- 同步更新构建脚本、测试、README（合并为 npm 页面与仓库共用一份）、PUBLISHING；
+- 本地 DSH profile 的 link 依赖需改指仓库根目录。
 ## 0.2.7 — 2026-12-02
 
 修复分叉会话导致的用量重复统计：

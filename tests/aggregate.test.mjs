@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { buildUsageData, readCredentialState, updateCredentialHistory } from '../plugin/lib/aggregate.js';
+import { buildUsageData, readCredentialState, updateCredentialHistory } from '../lib/aggregate.js';
 
 function bjMs(y, m, d, h, min) { return Date.UTC(y, m - 1, d, h - 8, min || 0); }
 
