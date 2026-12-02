@@ -35,10 +35,13 @@ DeepSeek Harness 的 Token 用量看板：热力图 + 统计卡 + **缓存/非�
 
 ### 方式二：npm
 
-已发布到 npm：[dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)（当前版本 0.2.4）。
+已发布到 npm：[dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)（当前版本 0.2.6）。
 
 ```sh
+# 桌面版
 dsh plugin --profile desktop add dsh-token-usage-board
+# Web 版（dsh web）
+dsh plugin --profile web add dsh-token-usage-board
 ```
 
 安装后重启 DSH，左侧栏出现「用量」。
@@ -139,6 +142,12 @@ build_usage_dashboard.mjs# standalone 生成器
 - `npm pack --dry-run` 验证 npm 包内容；
 - 本地验证插件：写入 profile 后重启 DSH，检查 `/api/dsh-token-usage/data` 与 `/page` 返回 200；
 - 用带浏览器 session cookie 的 headless 浏览器可自动验证侧栏页面渲染。
+
+## 收录声明
+
+本项目授权 DSH Plugin（[https://dsh-plugin.org/](https://dsh-plugin.org/)）收录本仓库，并在该站展示插件信息。
+
+本仓库包含可供 DSH 插件目录扫描的根目录 `package.json`（包名 `dsh-token-usage-board`、版本号与 npm 发布一致），插件本体与 npm 发布内容位于 `plugin/`。
 
 ## License
 

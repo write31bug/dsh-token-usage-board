@@ -22,7 +22,12 @@ A **DeepSeek Harness (DSH)** plugin that adds a **Token Usage** panel to the sid
 DSH → **Plugins** → enable **Custom plugin indexes** → **Discover** → add index source
 `https://write31bug.github.io/dsh-token-usage-board/market/index.json` → install `dsh-token-usage-board` → restart DSH.
 
-Or: `dsh plugin --profile desktop add dsh-token-usage-board`
+Or:
+
+```sh
+dsh plugin --profile desktop add dsh-token-usage-board
+dsh plugin --profile web add dsh-token-usage-board   # dsh web
+```
 
 ### Compatibility
 
@@ -59,6 +64,10 @@ DSH `>=0.2.0-rc.1 <0.3.0-0`（已在 0.2.2-rc.5 验证）；依赖 DSH 运行时
 Local-only: reads `~/.dsh/sessions` and only the fingerprint of `~/.dsh/.credentials.yaml`; serves data on loopback routes only; no external requests.
 
 纯本地：只读本机会话日志与凭据指纹（SHA-256 前 12 位），数据仅通过 loopback 路由提供，不发起外部请求。
+
+## Catalog listing / 收录声明
+
+The plugin is listed by [DSH Plugin](https://dsh-plugin.org/) (community plugin catalog). 本项目授权 DSH Plugin（https://dsh-plugin.org/）收录并展示插件信息。
 
 ## License
 
