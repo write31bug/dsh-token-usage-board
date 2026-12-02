@@ -102,13 +102,13 @@ test('readCredentialState：解析带引号的 YAML 并只输出指纹', () => {
     '      token: abc123token',
     '      issuer: https://platform.deepseek.com',
     'refs:',
-    '  DEEPSEEK_API_KEY: "sk-test-quoted"',
+    '  DEEPSEEK_API_KEY: "sk-fixture-not-real"',
     '',
   ].join('\n'), 'utf8');
   const state = readCredentialState(home);
   assert.equal(state.available, true);
   assert.equal(state.apiKey.present, true);
-  const expectedKey = crypto.createHash('sha256').update('sk-test-quoted').digest('hex').slice(0, 12);
+  const expectedKey = crypto.createHash('sha256').update('sk-fixture-not-real').digest('hex').slice(0, 12);
   assert.equal(state.apiKey.fingerprint, expectedKey);
   assert.equal(state.account.present, true);
   const expectedAcc = crypto.createHash('sha256').update('abc123token').digest('hex').slice(0, 12);
