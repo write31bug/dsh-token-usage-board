@@ -448,6 +448,7 @@ tr.day-row:hover td { background: #f7fafd; }
     var parts = [];
     parts.push('覆盖 ' + (t.sessions || 0) + ' 个会话');
     parts.push('请求 ' + (t.requests || 0) + ' 次');
+    if (t.seededSkipped > 0) parts.push('已排除 ' + t.seededSkipped + ' 条分叉复制事件');
     parts.push((range.start || '?') + ' 至 ' + (range.end || '?'));
     parts.push('时区 Asia/Shanghai');
     document.getElementById('subtitle').textContent = parts.join(' · ');

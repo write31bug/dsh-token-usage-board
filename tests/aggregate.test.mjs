@@ -159,3 +159,43 @@ test('buildUsageData：尾部损坏只丢损坏帧，保留已读部分', { skip
   assert.equal(data.totals.sessions, 1); // 会话头仍在
   fs.rmSync(home, { recursive: true, force: true });
 });
+
+
+test('buildUsageData：分叉会话（isSeeded）复制的历史事件不重复计数', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-fork-test-'));
+  const parentDir = path.join(home, 'sessions', 'ws', 'parent');
+  const forkDir = path.join(home, 'sessions', 'ws', 'fork');
+  fs.mkdirSync(parentDir, { recursive: true });
+  fs.mkdirSync(forkDir, { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 2, 0);   // 父会话消息时间（空闲）
+  const t2 = bjMs(2026, 12, 7, 3, 0);   // 父会话第二条消息
+  const t3 = bjMs(2026, 12, 7, 10, 0);  // 分叉创建时间（高峰）
+  const t4 = bjMs(2026, 12, 7, 10, 5);  // 分叉后新消息（高峰）
+  const parentEvents = [
+    { type: 'session', version: 4, id: 'parent', cwd: 'D:/ws', createdAt: t1, isSeeded: false },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+    { type: 'assistant/message', seq: 3, time: t2, data: { turn: 1, step: 2, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+  ];
+  // fork：复制父会话事件（seq/time 保留原值）+ 自己的会话头（isSeeded、新 createdAt）+ 新消息
+  const forkEvents = [
+    { type: 'session', version: 4, id: 'fork', cwd: 'D:/ws', createdAt: t3, isSeeded: true },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+    { type: 'assistant/message', seq: 3, time: t2, data: { turn: 1, step: 2, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+    { type: 'assistant/message', seq: 4, time: t4, data: { turn: 2, step: 1, usage: { inputTokens: 500000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 500000 } } },
+  ];
+  fs.writeFileSync(path.join(parentDir, 'session.v4.jsonl'), parentEvents.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8');
+  fs.writeFileSync(path.join(forkDir, 'session.v4.jsonl'), forkEvents.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8');
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  // 3 条真实请求：父 2 条 + 分叉后新增 1 条；分叉复制的 2 条被排除
+  assert.equal(data.totals.requests, 3);
+  assert.equal(data.totals.seededSkipped, 2);
+  assert.equal(data.totals.accounts.B, 2500000);
+  // 父 2 条：空闲 1 + 1 = 2 元；分叉新消息 0.5M @ 高峰 2 元/M = 1 元
+  assert.ok(Math.abs(data.totals.costs.B - 3) < 1e-9);
+  const fork = data.sessions.find(function (s) { return s.id === 'fork'; });
+  assert.ok(fork && fork.seeded === true && fork.seededSkipped === 2);
+  assert.equal(fork.requests, 1);
+  fs.rmSync(home, { recursive: true, force: true });
+});

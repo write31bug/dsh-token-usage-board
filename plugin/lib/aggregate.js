@@ -95,6 +95,11 @@ function parseSession(file) {
     try { return JSON.parse(line); } catch { return null; }
   }).filter(Boolean);
   const header = events.find(function (e) { return e.type === 'session'; }) || {};
+  // 分叉/种子会话（DSH fork 会产生 isSeeded: true 的新会话）会把父会话的历史事件整段复制进来。
+  // 复制事件的 time 保留父会话时间，均早于本会话 createdAt；只统计 createdAt 之后的新事件，避免重复计费。
+  const seeded = header.isSeeded === true;
+  const seededAt = seeded && typeof header.createdAt === 'number' ? header.createdAt : 0;
+  let seededSkipped = 0;
   const routes = [];
   const turns = new Map();
   const titles = [];
@@ -102,6 +107,11 @@ function parseSession(file) {
   const messages = [];
   for (const e of events) {
     if (!e || typeof e.time !== 'number') continue;
+    const copied = seededAt > 0 && e.time < seededAt;
+    if (copied && (e.type === 'assistant/message' || e.type === 'turn/start' || e.type === 'turn/end' || e.type === 'step/end')) {
+      if (e.type === 'assistant/message') seededSkipped += 1;
+      continue;
+    }
     if (e.type === 'model/selection' && e.data && e.data.provider) {
       routes.push({ seq: e.seq, provider: e.data.provider, model: e.data.model });
     } else if (e.type === 'request/header') {
@@ -156,6 +166,8 @@ function parseSession(file) {
     messages: msgs,
     turns: completedTurns,
     stepCount: steps.size,
+    seeded: seeded,
+    seededSkipped: seededSkipped,
   };
 }
 
@@ -231,6 +243,7 @@ export function buildUsageData(options) {
   let unpricedRequests = 0;
   const sessionsOut = [];
   let requestCount = 0;
+  let seededSkippedTotal = 0;
 
   function blankUsage() { return { requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0 }; }
   function addInto(target, rec, cost) {
@@ -285,9 +298,11 @@ export function buildUsageData(options) {
     for (const t of s.turns) {
       turnList.push({ ms: t.ms, provider: PROVIDER_ACCOUNT[t.provider] || 'unknown', date: dateKey(t.start), turn: t.turn, session: s.id });
     }
+    seededSkippedTotal += s.seededSkipped || 0;
     sessionsOut.push({
       id: s.id, title: s.title, cwd: s.cwd, createdAt: s.createdAt,
       total: sessionTotal, requests: s.messages.length, turns: s.turns.length, steps: s.stepCount, byProvider: sessionByProvider,
+      seeded: !!s.seeded, seededSkipped: s.seededSkipped || 0,
     });
   }
 
@@ -303,7 +318,7 @@ export function buildUsageData(options) {
     timezone: 'Asia/Shanghai (UTC+8)',
     accountLabels: ACCOUNT_LABELS,
     range: { start: start, end: end, days: rangeDays, weeks: weeks },
-    totals: { sessions: sessions.length, requests: requestCount, accounts: accountTotals, costs: accountCosts, unpricedRequests: unpricedRequests },
+    totals: { sessions: sessions.length, requests: requestCount, accounts: accountTotals, costs: accountCosts, unpricedRequests: unpricedRequests, seededSkipped: seededSkippedTotal },
     pricing: pricingMeta(),
     credentials: readCredentialState(dshHome),
     days: Array.from(dayMap.values()).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }),
