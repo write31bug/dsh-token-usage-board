@@ -4,7 +4,7 @@
 
 ## 0. 先确认托管地址
 
-当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布；npm 包尚未发布（见第 2 步）。以下记录已完成情况与剩余步骤，URL 已切换到 GitHub：
+当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布，npm 包已发布 0.2.4（[npmjs.com/package/dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)）。以下记录已完成的步骤，URL 已切换到 GitHub：
 
 - `plugin/package.json`：`repository` / `homepage` / `bugs`
 - `market/index.json`：插件条目的 `homepage` / `repository`
@@ -34,13 +34,15 @@ node -e "JSON.parse(require('fs').readFileSync('market/index.json','utf8')); con
 
 预期 `npm pack` 的包内包含：`package.json`、`README.md`、`LICENSE`、`cordis.patch.yml`、`lib/*.js`、`lib/page-template.html`。
 
-## 2. 发布 npm 包
+## 2. 发布 npm 包（已完成，0.2.4）
 
 ```powershell
 cd D:\work\project\dsh-token-usage-board\plugin
 npm login          # 首次需要，浏览器/2FA 登录
 npm publish        # 非 scope 包默认公开
 ```
+
+> 如果账号启用了 **staged publishing**：`npm publish` 会先把版本放进 Staged Packages（新包会生成占位版本 `0.0.0-stage`），需要维护者在 npmjs.com 的「Staged Packages」页或用 `npm stage approve <stage-id>`（npm CLI ≥ 11.15）完成 2FA 批准后才会正式上线。0.2.4 已验证上线（`npm view dsh-token-usage-board version` → `0.2.4`）。
 
 验证：
 
@@ -121,7 +123,7 @@ https://cdn.jsdelivr.net/npm/dsh-token-usage-board@0.1.0/market/index.json
 
 1. 改 `plugin/package.json` 的 `version`（如 0.1.1），更新 `CHANGELOG.md`；
 2. 在 `market/index.json` 的 `versions` 数组**追加**新版本条目（保留旧版本，方便回滚），并更新 `publishTimestamp`；
-3. `cd plugin && npm publish`；
+3. `cd plugin && npm publish`（启用了 staged publishing 的账号需在 npmjs.com 批准）；
 4. 提交并推送代码（Pages 会自动更新索引）；
 5. 用户侧在「发现」里刷新即可看到新版本。
 

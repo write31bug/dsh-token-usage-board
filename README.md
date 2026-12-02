@@ -35,6 +35,8 @@ DeepSeek Harness 的 Token 用量看板：热力图 + 统计卡 + **缓存/非�
 
 ### 方式二：npm
 
+已发布到 npm：[dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)（当前版本 0.2.4）。
+
 ```sh
 dsh plugin --profile desktop add dsh-token-usage-board
 ```
