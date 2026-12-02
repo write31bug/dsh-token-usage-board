@@ -1,6 +1,6 @@
 {
   "name": "dsh-token-usage-board",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "description": "DeepSeek Harness (DSH) plugin: local token usage dashboard with cached/uncached tokens, CNY cost estimation and heatmap. Plugin package lives in plugin/.",
   "license": "MIT",
