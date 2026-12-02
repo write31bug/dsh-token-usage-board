@@ -102,6 +102,23 @@ https://cdn.jsdelivr.net/npm/dsh-token-usage-board@0.1.0/market/index.json
 
 这个方式每发一个版本要换地址，只适合自测，不建议作为对外长期索引。
 
+## 4.5 索引校验（已完成）
+
+DSH 没有官方插件索引（DSH 0.2.2-rc.5 内置说明：「目前没有官方插件索引；发现标签页只列出用户添加的索引源」）。所以「上架」= 把索引 JSON 放到静态主机，由用户自行添加索引源。
+
+已用 DSH 自带的校验器 `@deepseek-ai/dsh-plugin-market-index`（`parseMarketIndex`，从 DSH 安装包内提取同版本代码）校验 `market/index.json`：
+
+```text
+VALID: format=1 plugins=1
+plugin: dsh-token-usage-board | title: {"en":"Token Usage Board","zh":"Token 用量看板"}
+icon: https://write31bug.github.io/dsh-token-usage-board/market/icon.svg
+versions: 0.2.4
+install target: {"spec":"dsh-token-usage-board@0.2.4"}
+declarations: categories=[observability] labels=[local-only] sortKeys=[added]
+```
+
+线上检查：索引 URL 返回 200、无重定向、`application/json`；图标 URL 返回 200 SVG；npm 包 0.2.4 可安装（unpkg 可读 README 作详情页来源，GitHub 仓库 README 兜底）。
+
 ## 5. 在 DSH 里验证索引
 
 1. 插件页开启「自定义插件索引」→「发现」→「管理索引源…」→ 添加索引地址；
