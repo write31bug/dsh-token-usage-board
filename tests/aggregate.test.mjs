@@ -199,3 +199,40 @@ test('buildUsageData：分叉会话（isSeeded）复制的历史事件不重复�
   assert.equal(fork.requests, 1);
   fs.rmSync(home, { recursive: true, force: true });
 });
+
+
+test('buildUsageData：sessions 目录不存在时返回空看板而不是抛错', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-empty-home-'));
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(data.totals.sessions, 0);
+  assert.equal(data.totals.requests, 0);
+  assert.equal(data.days.length, 0);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('buildUsageData：解析缓存按 mtime/大小失效，文件更新后会重新统计', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cache-test-'));
+  const dir = path.join(home, 'sessions', 'ws', 'sess');
+  fs.mkdirSync(dir, { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 2, 0);
+  const baseEvents = [
+    { type: 'session', version: 4, id: 'sess', cwd: 'D:/ws', createdAt: t1, isSeeded: false },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+  ];
+  const file = path.join(dir, 'session.v4.jsonl');
+  fs.writeFileSync(file, baseEvents.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8');
+  const first = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(first.totals.requests, 1);
+  const again = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(again.totals.requests, 1);
+  // 追加一条消息（文件大小/mtime 变化）后应重新解析
+  const t2 = bjMs(2026, 12, 7, 3, 0);
+  const appended = baseEvents.concat([
+    { type: 'assistant/message', seq: 3, time: t2, data: { turn: 1, step: 2, usage: { inputTokens: 500000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 500000 } } },
+  ]);
+  fs.writeFileSync(file, appended.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8');
+  const updated = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(updated.totals.requests, 2);
+  fs.rmSync(home, { recursive: true, force: true });
+});
