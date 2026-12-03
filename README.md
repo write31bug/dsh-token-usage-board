@@ -1,6 +1,6 @@
 # DSH Token Usage Board · DSH 用量看板
 
-[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![npm](https://img.shields.io/npm/v/dsh-token-usage-board)](https://www.npmjs.com/package/dsh-token-usage-board) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![npm](https://img.shields.io/npm/v/dsh-token-usage-board)](https://www.npmjs.com/package/dsh-token-usage-board) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![DSH Market 收录](https://raw.githubusercontent.com/2BingLing/dsh-market/master/assets/readme/badge-listed-zh.svg)](https://dsh.market/)
 
 Token usage dashboard plugin for **DeepSeek Harness (DSH)**: cached vs uncached tokens, cache hit rate, estimated CNY cost, contribution heatmap, and per-account / per-model breakdown — computed locally from DSH session logs. No network calls, no telemetry.
 
