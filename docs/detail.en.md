@@ -67,7 +67,7 @@ Peak hours: 09:00–12:00 and 14:00–18:00 Beijing time, Monday–Friday, exclu
 ## Development
 
 - Source: https://github.com/write31bug/dsh-token-usage-board
-- Tests: `node --test tests/pricing.test.mjs tests/aggregate.test.mjs` (11 cases)
+- Tests: `node --test tests/pricing.test.mjs tests/aggregate.test.mjs` (14 cases)
 - A standalone HTML version is included for local use without DSH.
 
 ## License

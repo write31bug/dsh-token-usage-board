@@ -67,7 +67,7 @@ dsh plugin --profile desktop add dsh-token-usage-board
 ## 开发
 
 - 源码：https://github.com/write31bug/dsh-token-usage-board
-- 测试：`node --test tests/pricing.test.mjs tests/aggregate.test.mjs`（11 例）
+- 测试：`node --test tests/pricing.test.mjs tests/aggregate.test.mjs`（14 例）
 - 另附 standalone HTML 版本，可在没有 DSH 时直接生成本地看板。
 
 ## License

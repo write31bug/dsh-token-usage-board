@@ -42,7 +42,7 @@ Restart DSH; a **Usage** entry appears in the left sidebar.
 
 Cache reads are cheaper than uncached input: do not estimate cost with a single price per token.
 
-## Cost estimation (0.2.0)
+## Cost estimation
 
 Estimated in CNY per 1M tokens from the official price list (fetched 2026-12-02, [source](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)):
 

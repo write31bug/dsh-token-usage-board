@@ -1,6 +1,6 @@
 # DSH Token Usage Board · DSH 用量看板
 
-[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![npm](https://img.shields.io/npm/v/dsh-token-usage-board)](https://www.npmjs.com/package/dsh-token-usage-board) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![DSH Market 收录](https://raw.githubusercontent.com/2BingLing/dsh-market/master/assets/readme/badge-listed-zh.svg)](https://dsh.market/)
+[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![npm](https://img.shields.io/npm/v/dsh-token-usage-board)](https://www.npmjs.com/package/dsh-token-usage-board) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![CI](https://github.com/write31bug/dsh-token-usage-board/actions/workflows/ci.yml/badge.svg)](https://github.com/write31bug/dsh-token-usage-board/actions/workflows/ci.yml) [![DSH Market 收录](https://raw.githubusercontent.com/2BingLing/dsh-market/master/assets/readme/badge-listed-zh.svg)](https://dsh.market/)
 
 Token usage dashboard plugin for **DeepSeek Harness (DSH)**: cached vs uncached tokens, cache hit rate, estimated CNY cost, contribution heatmap, and per-account / per-model breakdown — computed locally from DSH session logs. No network calls, no telemetry.
 
@@ -150,9 +150,11 @@ tests/                    # 单元测试（12 例）
 
 ## 开发与验证
 
+- `npm test`（14 例单元测试：定价、聚合、分叉去重、解析缓存、容错）；
 - `node --check lib/index.js lib/aggregate.js lib/pricing.js lib/client.js`；
-- `node --test tests/pricing.test.mjs tests/aggregate.test.mjs`（12 例，含分叉去重与容错用例）；
-- `npm pack --dry-run` 验证 npm 包内容（应只有 lib/、locale/、docs/、cordis.patch.yml、README、LICENSE、package.json）；
+- `npm run check:market` 校验市场索引（CI 中会安装 DSH 官方校验器做完整 format-1 校验）；
+- `npm run check:pack` 验证 npm 包内容（应只有 lib/、locale/、docs/、cordis.patch.yml、README、LICENSE、package.json）；
+- CI：GitHub Actions `.github/workflows/ci.yml`（语法、测试、索引、打包检查）。
 - 本地验证插件：更新 profile 依赖后重启 DSH，检查 `/api/dsh-token-usage/data` 与 `/page` 返回 200。
 
 英文说明见 [README.en.md](README.en.md)；发布步骤见 [PUBLISHING.md](PUBLISHING.md)。

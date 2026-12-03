@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.9 — 2026-12-03
+
+质量与工程化补强：
+
+- 修复全新安装（尚无 `~/.dsh/sessions` 目录）时页面 500 的问题，改为渲染空看板；
+- 会话解析增加按 mtime/大小失效的缓存，Host 每 30 秒重建看板时只重新解析变化的会话（本机 13 个会话/2458 请求从约 1.2 秒降到毫秒级重建）；
+- 新增 GitHub Actions CI（语法检查、单元测试、市场索引校验、npm 包内容检查）与 issue 模板；
+- `package.json` 增加 `scripts`（`npm test` / `build:dashboard` / `check:market` / `check:pack`）与 `engines.node >= 22.15`；
+- 新增 `scripts/check-market.mjs`：校验索引格式、版本与 `package.json` 同步，CI 中调用 DSH 官方 format-1 校验器；
+- 测试增至 14 例（新增缺失目录、解析缓存失效用例）；同步更新 README / PUBLISHING / 详情文档。
 ## 0.2.8 — 2026-12-02
 
 仓库结构调整：插件包迁移到仓库根目录（`package.json` 即插件清单，`lib/`、`locale/`、`docs/`、`cordis.patch.yml` 移至根）。
