@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax check
+        run: |
+          node --check lib/index.js
+          node --check lib/aggregate.js
+          node --check lib/pricing.js
+          node --check lib/client.js
+          node --check build_usage_dashboard.mjs
+          node --check scripts/check-market.mjs
+      - name: Unit tests
+        run: npm test
+      - name: Market index check (with DSH validator)
+        run: |
+          npm install --no-save --no-audit --no-fund @deepseek-ai/dsh-plugin-market-index@0.2.1-alpha.4
+          npm run check:market
+      - name: Package contents
+        run: npm run check:pack
