@@ -1,6 +1,6 @@
 {
   "name": "dsh-token-usage-board",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "DeepSeek Harness token usage dashboard: cached vs uncached tokens, estimated CNY cost, heatmap and account attribution from local session logs.",
   "type": "module",
   "main": "./lib/index.js",
@@ -54,7 +54,7 @@
     }
   },
   "scripts": {
-    "test": "node --test tests/pricing.test.mjs tests/aggregate.test.mjs",
+    "test": "node --test tests/pricing.test.mjs tests/aggregate.test.mjs tests/host.test.mjs",
     "build:dashboard": "node build_usage_dashboard.mjs",
     "check:market": "node scripts/check-market.mjs",
     "check:pack": "npm pack --dry-run"
