@@ -118,7 +118,7 @@ DSH 会话日志只记录 provider（`deepseek-official` / `deepseek-account`）
 ## 隐私与安全
 
 - 只读 `~/.dsh/sessions` 与本机 `.credentials.yaml` 中的指纹；
-- 数据路由只监听 loopback，仅接受 GET；
+- 数据路由只监听 loopback，仅接受 GET；并校验 `Sec-Fetch-Site` / `Origin`，浏览器里其他网页（跨站）无法调用看板接口，同时阻断 DNS rebinding；
 - 不发起外部网络请求，不上传任何数据；
 - 凭据历史只在本地 `~/.dsh/token-usage-board/`，不进入仓库。
 
