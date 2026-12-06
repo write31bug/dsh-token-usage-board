@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11 — 2026-12-03
+
+- 接入 DSH 宿主准入：路由改为先调用 `ctx.connection.requestRejection(req)`（Host/Origin 栅栏 + 浏览器登录凭据），未通过返回 401/403，再叠加原有 loopback / `Sec-Fetch-Site` 兜底；
+- 回应 awesome-dsh-plugin 收录时的维护者意见（原提示：HTTP 路由未接入 `connection.requestRejection`/`connection.admit` 且 `engines.dsh` 未限定 `>=0.2.3`）；接入后该提示可移除；
+- 新增/调整 host 信任测试，测试总数 18 例；`inject` 增加 `connection` 服务。
 ## 0.2.10 — 2026-12-03
 
 安全加固：
