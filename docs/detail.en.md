@@ -3,7 +3,7 @@
 A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) plugin that adds a **Token Usage** panel to the sidebar: cached vs uncached tokens, cache hit rate, estimated CNY cost, a contribution heatmap, and per-account / per-model breakdown — all computed locally from DSH session logs.
 
 - **Plugin name:** `dsh-token-usage-board`
-- **Works with:** DSH `>=0.2.0-rc.1 <0.3.0-0` (verified on 0.2.2-rc.5)
+- **Works with:** DSH `>=0.2.0-rc.1 <0.5.0-0` (verified on 0.4.0-rc.1)
 - **Privacy:** local-only. No network calls, no telemetry, no account tokens sent anywhere.
 
 ![Token Usage Board screenshot](preview.png)
@@ -60,7 +60,7 @@ Peak hours: 09:00–12:00 and 14:00–18:00 Beijing time, Monday–Friday, exclu
 
 ## Compatibility
 
-- DSH `>=0.2.0-rc.1 <0.3.0-0`.
+- DSH `>=0.2.0-rc.1 <0.5.0-0` (verified on 0.4.0-rc.1).
 - Requires the DSH runtime's Node >= 22.15 (for zstd session-log decompression).
 - Works in the desktop app and in `dsh web`.
 

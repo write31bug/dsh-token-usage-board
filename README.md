@@ -38,7 +38,7 @@ Standalone HTML: `node build_usage_dashboard.mjs` → open `index.html`.
 
 ### Compatibility
 
-DSH `>=0.2.0-rc.1 <0.3.0-0` (verified on 0.2.2-rc.5); Node >= 22.15 inside the DSH runtime.
+DSH `>=0.2.0-rc.1 <0.5.0-0` (verified on 0.4.0-rc.1); Node >= 22.15 inside the DSH runtime.
 
 ## 功能
 
@@ -118,7 +118,7 @@ DSH 会话日志只记录 provider（`deepseek-official` / `deepseek-account`）
 ## 隐私与安全
 
 - 只读 `~/.dsh/sessions` 与本机 `.credentials.yaml` 中的指纹；
-- 数据/页面路由先经 DSH 宿主 `connection.requestRejection` 准入（Host/Origin 栅栏 + 浏览器登录凭据），未通过返回 401/403；再叠加 loopback + `Sec-Fetch-Site`/`Origin` 兜底校验，浏览器里其他网页（跨站）无法调用看板接口；
+- 数据/页面路由由 DSH WebServer 默认的 `auth: required` 准入（Host/Origin 栅栏 + 浏览器登录凭据），未通过由宿主返回 401；插件再叠加 loopback + `Sec-Fetch-Site`/`Origin` 兜底校验（旧版 DSH 同时保留 `connection.requestRejection` 兼容），浏览器里其他网页（跨站）无法调用看板接口；
 - 不发起外部网络请求，不上传任何数据；
 - 凭据历史只在本地 `~/.dsh/token-usage-board/`，不进入仓库。
 

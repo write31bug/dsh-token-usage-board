@@ -17,14 +17,14 @@ body:
     id: dsh-version
     attributes:
       label: DSH 版本 / DSH version
-      placeholder: "0.2.2-rc.5"
+      placeholder: "0.4.0-rc.1"
     validations:
       required: true
   - type: input
     id: plugin-version
     attributes:
       label: 插件版本 / Plugin version
-      placeholder: "0.2.9"
+      placeholder: "0.2.12"
     validations:
       required: true
   - type: textarea

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.12 — 2026-12-28
+
+- 适配 DSH 0.4.0-rc.1：`engines.dsh` 从 `>=0.2.0-rc.1 <0.3.0-0` 调整为 `>=0.2.0-rc.1 <0.5.0-0`，保留旧版 DSH 兼容；
+- 在 DSH 0.4.0-rc.1 桌面端验证：Host 插件加载为 active，侧栏「用量」入口和看板页面正常，未认证访问路由由宿主返回 401；
+- 用当前 0.4 会话日志（`session.v4.jsonl.zstd`）独立对账：看板的请求数、输入/输出/缓存读写与总 token 均与原始 `assistant/message` 事件完全一致；
+- DSH 0.4 的 WebServer 路由默认 `auth: required`，旧版 `connection.requestRejection` 已移除；插件保留旧接口兼容，并由宿主准入 + loopback/`Sec-Fetch-Site`/`Origin` 兜底保护，路由逻辑无需改动；
+- 同步更新市场索引、README 与插件详情文档的兼容范围；
+
 ## 0.2.11 — 2026-12-03
 
 - 接入 DSH 宿主准入：路由改为先调用 `ctx.connection.requestRejection(req)`（Host/Origin 栅栏 + 浏览器登录凭据），未通过返回 401/403，再叠加原有 loopback / `Sec-Fetch-Site` 兜底；

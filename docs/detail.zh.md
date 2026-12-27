@@ -3,7 +3,7 @@
 这是一个 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 插件：在左侧栏新增「用量」面板，统计本机会话日志里的 token 消耗——缓存/非缓存拆分、缓存命中率、按官方价目估算的人民币费用、贡献热力图，以及按账号与模型统计。
 
 - **插件名**：`dsh-token-usage-board`
-- **兼容性**：DSH `>=0.2.0-rc.1 <0.3.0-0`（已在 0.2.2-rc.5 验证）
+- **兼容性**：DSH `>=0.2.0-rc.1 <0.5.0-0`（已在 0.4.0-rc.1 验证）
 - **隐私**：纯本地，不联网、不上报。
 
 ![Token 用量看板截图](preview.png)
@@ -60,7 +60,7 @@ dsh plugin --profile desktop add dsh-token-usage-board
 
 ## 兼容性
 
-- DSH `>=0.2.0-rc.1 <0.3.0-0`；
+- DSH `>=0.2.0-rc.1 <0.5.0-0`（已在 0.4.0-rc.1 验证）；
 - 依赖 DSH 运行时内置 Node >= 22.15（用于 zstd 解压）；
 - 桌面版与 `dsh web` 均可使用。
 

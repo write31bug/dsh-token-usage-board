@@ -60,6 +60,7 @@ Peak hours are 09:00–12:00 and 14:00–18:00 Beijing time, Monday–Friday exc
 - Reads `~/.dsh/sessions` and only credential **fingerprints** from `~/.dsh/.credentials.yaml`;
 - Credential change history stays on your machine (`~/.dsh/token-usage-board/`);
 - Data/page routes are loopback-only and accept GET only;
+- Data/page routes use DSH WebServer's default `auth: required` admission (Host/Origin checks + browser login credentials; unauthenticated requests receive 401), with the plugin's loopback, `Sec-Fetch-Site`, and `Origin` checks as a fallback (older DSH versions also use `connection.requestRejection`);
 - No outbound network requests, no data collection.
 
 ## Standalone HTML version
@@ -73,7 +74,7 @@ Writes `index.html` and `usage.json`; requires Node >= 22.15.
 
 ## Compatibility
 
-- DSH `>=0.2.0-rc.1 <0.3.0-0` (verified on 0.2.2-rc.5);
+- DSH `>=0.2.0-rc.1 <0.5.0-0` (verified on 0.4.0-rc.1);
 - Uses the Node runtime bundled with DSH (>= 22.15) for zstd session logs.
 
 ## License
