@@ -7,12 +7,22 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 22
+          - os: ubuntu-latest
+            node: 24
+          - os: windows-latest
+            node: 22
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
       - name: Syntax check
         run: |
           node --check lib/index.js
@@ -24,8 +34,10 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Market index check (with DSH validator)
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |
           npm install --no-save --no-audit --no-fund @deepseek-ai/dsh-plugin-market-index@0.2.1-alpha.4
           npm run check:market
       - name: Package contents
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: npm run check:pack

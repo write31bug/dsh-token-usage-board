@@ -5,78 +5,402 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSH Token 用量看板</title>
 <style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-subtle: #f3f5f8;
+  --border: #e8ecf1;
+  --border-strong: #d5dce6;
+  --ink: #111827;
+  --ink-2: #4b5563;
+  --ink-3: #8a94a6;
+  --accent: #2563eb;
+  --accent-soft: #eff6ff;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, .03), 0 4px 14px rgba(15, 23, 42, .025);
+  --shadow-pop: 0 10px 28px rgba(15, 23, 42, .18);
+  --radius-card: 16px;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: #f7f8fa; color: #1f2328; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 40px; }
-.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: .2px; }
-.sub { font-size: 12px; color: #8a919c; margin: 0; }
-.filters { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.chip { border: 1px solid #e6e9ee; background: #fff; color: #5b6470; font-size: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all .15s; }
-.chip:hover { border-color: #c9ced6; }
-.chip.on { background: #111; color: #fff; border-color: #111; }
-.card { background: #fff; border: 1px solid #eceef2; border-radius: 18px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(16,24,40,.03); }
-.stats { display: grid; grid-template-columns: repeat(7, 1fr); padding: 8px 6px; }
-.stat { padding: 10px 18px; text-align: center; position: relative; min-width: 0; }
-.stat + .stat::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; border-left: 1px solid #eef0f3; }
-.stat .v { font-size: 20px; font-weight: 600; letter-spacing: .2px; white-space: nowrap; }
-.stat .l { font-size: 12px; color: #8a919c; margin-top: 6px; }
-.stat .s { font-size: 11px; color: #b3bac3; margin-top: 3px; line-height: 1.35; }
-.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.card-head h2 { font-size: 14px; margin: 0; font-weight: 600; }
-.controls { display: flex; gap: 16px; align-items: center; }
-.tab { border: 0; background: none; color: #9aa1ab; font-size: 13px; cursor: pointer; padding: 2px 0; }
-.tab.on { color: #1f2328; font-weight: 600; }
-.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; justify-content: start; }
-.cell { width: 13px; height: 13px; border-radius: 3px; background: #eef1f5; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 26px 24px 34px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+h1 { font-size: 21px; font-weight: 650; margin: 0 0 5px; letter-spacing: -.01em; color: var(--ink); }
+.sub { font-size: 12px; color: var(--ink-3); margin: 0; line-height: 1.5; }
+.filters { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.chip:hover { border-color: var(--border-strong); color: var(--ink); background: #fafbfc; }
+.chip:focus-visible { outline: 2px solid rgba(37, 99, 235, .35); outline-offset: 1px; }
+.chip:disabled { opacity: .65; cursor: wait; }
+.chip.on { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 1px 3px rgba(17, 24, 39, .18); }
+.chip.refresh-err { border-color: #f5c2c7; background: #fff5f5; color: #b42318; }
+.spin { animation: spin .8s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.credbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; font-size: 12px; }
+.cred {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+.cred .dot { width: 6px; height: 6px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; }
+.cred.ok .dot { background: #10b981; }
+.cred.warn { border-color: #f3d49b; background: #fffbeb; color: #92400e; }
+.cred.warn .dot { background: #f59e0b; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 18px 22px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+}
+.stats { display: grid; grid-template-columns: repeat(7, 1fr); padding: 10px 6px; }
+.stat {
+  padding: 10px 12px;
+  text-align: center;
+  position: relative;
+  min-width: 0;
+  border-radius: 10px;
+  transition: background .15s;
+}
+.stat:hover { background: #fafbfd; }
+.stat + .stat::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 1px solid #eef1f5; }
+.stat .v {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.stat .l {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 6px;
+  line-height: 1.3;
+}
+.stat .s { font-size: 11px; color: #9ca3af; margin-top: 4px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat .s.warn { color: #b45309; }
+
+/* 统一圆形信息提示气泡 */
+.info-wrap { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+.info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid #dde3ec;
+  border-radius: 50%;
+  background: #f5f7fa;
+  color: #7c8698;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1;
+  cursor: help;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.info-wrap:hover .info-btn,
+.info-btn:focus-visible {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  outline: none;
+}
+.info-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translate(-50%, -3px);
+  width: max-content;
+  max-width: 268px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #18181b;
+  color: #f4f4f5;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: left;
+  white-space: pre-line;
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .14s ease, transform .14s ease, visibility .14s;
+  z-index: 45;
+}
+.info-pop::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-bottom-color: #18181b;
+}
+.info-wrap.align-left .info-pop { left: -6px; transform: translate(0, -3px); }
+.info-wrap.align-left .info-pop::before { left: 13px; margin-left: 0; }
+.info-wrap.align-right .info-pop { left: auto; right: -6px; transform: translate(0, -3px); }
+.info-wrap.align-right .info-pop::before { left: auto; right: 13px; margin-left: 0; }
+.info-wrap:hover .info-pop,
+.info-wrap:focus-within .info-pop {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.info-wrap.align-left:hover .info-pop,
+.info-wrap.align-left:focus-within .info-pop,
+.info-wrap.align-right:hover .info-pop,
+.info-wrap.align-right:focus-within .info-pop {
+  transform: translate(0, 0);
+}
+
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.card-head h2 { font-size: 14px; margin: 0; font-weight: 600; color: var(--ink); }
+.controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+.tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 7px;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.tab:hover { color: var(--ink-2); }
+.tab.on {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+}
+.heat-scroll { overflow-x: auto; padding-bottom: 4px; }
+.table-scroll { overflow-x: auto; }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 4px; justify-content: start; width: max-content; }
+.cell { width: 13px; height: 13px; border-radius: 3px; background: #eef1f5; transition: transform .12s, outline-color .12s; }
+.cell.clickable { cursor: pointer; }
+.cell.clickable:hover { outline: 2px solid rgba(37, 99, 235, .4); outline-offset: 1px; }
 .cell.l1 { background: #dbeafe; }
 .cell.l2 { background: #93c5fd; }
 .cell.l3 { background: #3b82f6; }
 .cell.l4 { background: #1d4ed8; }
 .cell.blank { background: transparent; }
-.months { position: relative; height: 16px; margin-bottom: 6px; font-size: 11px; color: #9aa1ab; }
+.months { position: relative; height: 16px; margin-bottom: 6px; font-size: 11px; color: var(--ink-3); }
 .mcell { position: absolute; top: 0; white-space: nowrap; }
-.legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 10px; font-size: 11px; color: #9aa1ab; }
+.legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 10px; font-size: 11px; color: var(--ink-3); }
 .legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
-.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
-.grid3 .card { margin-bottom: 16px; }
-.grid3 .row .name { width: 112px; }
-.grid3 .row .num { width: 86px; }
-.grid3 .row .num:last-child { width: 64px; }
-.sep { width: 1px; height: 14px; background: #eceef2; }
-.credbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 14px; font-size: 12px; }
-.cred { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid #eceef2; border-radius: 999px; background: #fff; color: #6b7280; }
-.cred.warn { border-color: #f2d6a2; background: #fdf6e8; color: #8a5a00; }
-.hint { font-size: 11px; color: #a6adb7; margin-top: 12px; line-height: 1.5; }
-h2.sec { font-size: 13px; margin: 0 0 12px; color: #3c4450; font-weight: 600; }
+
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.grid3 .card { margin-bottom: 0; display: flex; flex-direction: column; }
+.sec-head { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; }
+h2.sec { font-size: 13.5px; margin: 0; color: var(--ink); font-weight: 600; }
 .rows { display: flex; flex-direction: column; gap: 12px; }
-.row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
-.row .name { width: 170px; color: #3c4450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .bar { flex: 1; height: 6px; background: #f0f2f5; border-radius: 3px; overflow: hidden; }
-.row .bar i { display: block; height: 100%; background: #3b82f6; border-radius: 3px; }
-.row .num { width: 100px; text-align: right; color: #5b6470; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #eef2f7; color: #5b6470; margin-left: 6px; }
+.row { display: flex; align-items: center; gap: 9px; font-size: 12px; min-height: 22px; }
+.row .name { color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.row .bar { flex: 1; min-width: 36px; height: 6px; background: #f1f4f8; border-radius: 999px; overflow: hidden; }
+.row .bar i { display: block; height: 100%; background: #3b82f6; border-radius: 999px; }
+.row .num { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+.row .num.muted { color: var(--ink-3); }
+.row .num.money { color: var(--ink); font-weight: 500; }
+
+.rows-accounts .name { width: 92px; }
+.rows-accounts .num.tok { width: 70px; }
+.rows-accounts .num.money { width: 58px; }
+
+.rows-models .name {
+  width: 136px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+}
+.rows-models .model-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rows-models .num.tok { width: 68px; }
+.rows-models .num.money { width: 54px; }
+
+.rows-structure .name { width: 66px; }
+.rows-structure .num.tok { width: 66px; }
+.rows-structure .num.pct { width: 42px; }
+.rows-structure .num.money { width: 54px; }
+
+.tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #5b6470;
+  flex-shrink: 0;
+  line-height: 1.5;
+}
+.tag.tag-a { background: #eff6ff; color: #1d4ed8; }
+.tag.tag-b { background: #ecfdf5; color: #047857; }
+
 table { width: 100%; border-collapse: collapse; font-size: 12px; }
-th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid #f1f3f6; font-variant-numeric: tabular-nums; color: #4b5563; white-space: nowrap; }
-th { color: #9aa1ab; font-weight: 500; }
+th, td {
+  text-align: right;
+  padding: 10px 8px;
+  border-bottom: 1px solid #f1f4f8;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+th { color: var(--ink-3); font-weight: 500; font-size: 11.5px; padding-top: 6px; }
 th:first-child, td:first-child { text-align: left; }
-.foot { font-size: 11px; color: #a6adb7; margin-top: 6px; text-align: center; line-height: 1.7; }
-.empty-note { font-size: 12px; color: #9aa1ab; padding: 14px 2px; }
-.days-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.days-tools input[type='date'] { border: 1px solid #e6e9ee; border-radius: 8px; padding: 4px 8px; font-size: 12px; color: #3c4450; background: #fff; font-family: inherit; }
-.days-tools .sep-date { color: #9aa1ab; font-size: 12px; }
-tr.day-row { cursor: pointer; }
-tr.day-row:hover td { background: #f7fafd; }
-.cell { cursor: pointer; }
-.modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.35); display: flex; align-items: center; justify-content: center; z-index: 60; }
-.modal { background: #fff; border-radius: 16px; padding: 20px 24px; width: min(780px, 94vw); max-height: 84vh; overflow: auto; box-shadow: 0 18px 50px rgba(16,24,40,.18); }
-.modal h3 { margin: 0 0 4px; font-size: 16px; }
-.modal .sub { font-size: 12px; color: #8a919c; margin: 0 0 14px; line-height: 1.6; }
-.modal .close-x { float: right; border: 0; background: none; font-size: 20px; color: #9aa1ab; cursor: pointer; line-height: 1; padding: 0 2px; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.day-row { cursor: pointer; transition: background .12s; }
+tr.day-row:hover td { background: #f6f9fe; }
+tr.day-row:hover td:first-child { color: var(--accent); }
+.empty-note { font-size: 12px; color: var(--ink-3); padding: 14px 2px; }
+.days-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.days-tools input[type='date'] {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+  background: var(--surface);
+  font-family: inherit;
+  transition: border-color .15s;
+}
+.days-tools input[type='date']:focus { outline: none; border-color: var(--accent); }
+.days-tools .sep-date { color: var(--ink-3); font-size: 12px; }
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-top: 8px;
+  padding: 4px 0;
+  line-height: 1.6;
+}
+.foot-dot { color: #d1d5db; }
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-family: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  transition: background .15s;
+}
+.link-btn:hover { background: var(--accent-soft); }
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, .38);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 16px;
+}
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 24px;
+  width: min(820px, 94vw);
+  max-height: 84vh;
+  overflow: auto;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, .22);
+}
+.modal.modal-sm { width: min(640px, 94vw); }
+.modal h3 { margin: 0 0 5px; font-size: 16px; font-weight: 650; color: var(--ink); }
+.modal .sub { font-size: 12px; color: var(--ink-3); margin: 0 0 14px; line-height: 1.6; }
+.modal-sub-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.modal-sub-bar .sub { margin: 0; }
+.model-cell { display: inline-flex; align-items: center; gap: 6px; }
+.cell-sub { font-size: 11px; color: var(--ink-3); margin-top: 2px; font-weight: 400; line-height: 1.3; }
+.cell-sub.warn { color: #b45309; }
+.modal-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
+.modal .close-x {
+  float: right;
+  border: 0;
+  background: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 19px;
+  color: var(--ink-3);
+  cursor: pointer;
+  line-height: 1;
+  transition: background .15s, color .15s;
+}
+.modal .close-x:hover { background: var(--surface-subtle); color: var(--ink); }
 .modal td:first-child { text-align: left; }
+.modal-note {
+  margin: 14px 0 0;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.65;
+}
+.modal-note a { color: var(--accent); text-decoration: none; font-weight: 500; }
+.modal-note a:hover { text-decoration: underline; }
+
 @media (max-width: 1200px) { .stats { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, 1fr); } .grid3 { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } .grid3 { grid-template-columns: 1fr; } .stat + .stat::before { display: none; } }
+@media (max-width: 900px) {
+  .wrap { padding: 18px 14px 28px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .grid3 { grid-template-columns: 1fr; }
+  .stat + .stat::before { display: none; }
+}
 </style>
 </head>
 <body>
@@ -92,39 +416,80 @@ tr.day-row:hover td { background: #f7fafd; }
   <section class="card stats" id="stats"></section>
   <section class="card">
     <div class="card-head">
-      <h2>Token 活动</h2>
+      <h2>活跃热力图</h2>
       <div class="controls">
-        <button class="tab on" data-metric="day">每天</button>
-        <button class="tab" data-metric="week">每周</button>
-        <button class="tab" data-metric="cumulative">累计总量</button>
-        <span class="sep"></span>
-        <button class="tab on" data-basis="total">总 token</button>
-        <button class="tab" data-basis="uncached">非缓存</button>
+        <div class="seg" role="group" aria-label="统计维度">
+          <button type="button" class="tab on" data-metric="day">每天</button>
+          <button type="button" class="tab" data-metric="week">每周</button>
+          <button type="button" class="tab" data-metric="cumulative">累计总量</button>
+        </div>
+        <div class="seg" role="group" aria-label="Token 口径">
+          <button type="button" class="tab on" data-basis="total">总 token</button>
+          <button type="button" class="tab" data-basis="uncached">非缓存</button>
+        </div>
       </div>
     </div>
-    <div class="months" id="months"></div>
-    <div class="heat" id="heat"></div>
+    <div class="heat-scroll">
+      <div class="months" id="months"></div>
+      <div class="heat" id="heat"></div>
+    </div>
     <div class="legend"><span>少</span><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i><span>多</span></div>
   </section>
   <div class="grid3">
-    <section class="card"><h2 class="sec">按账号</h2><div class="rows" id="accounts"></div></section>
-    <section class="card"><h2 class="sec">按模型</h2><div class="rows" id="models"></div></section>
-    <section class="card"><h2 class="sec">Token 结构</h2><div class="rows" id="structure"></div><div class="hint" id="structureNote"></div><div class="hint" id="costNote"></div></section>
+    <section class="card">
+      <div class="sec-head">
+        <h2 class="sec">按账号</h2>
+        <span class="info-wrap align-left">
+          <button type="button" class="info-btn" aria-label="按账号说明">i</button>
+          <span class="info-pop" role="tooltip">A 账号仅统计 DSH 内走「DeepSeek 账号」路由的请求，不含官网 / App 用量。&#10;B 为 API Key 路由；右侧金额为预估费用。</span>
+        </span>
+      </div>
+      <div class="rows rows-accounts" id="accounts"></div>
+    </section>
+    <section class="card">
+      <div class="sec-head">
+        <h2 class="sec">按模型</h2>
+      </div>
+      <div class="rows rows-models" id="models"></div>
+    </section>
+    <section class="card">
+      <div class="sec-head">
+        <h2 class="sec">Token 结构</h2>
+        <span class="info-wrap align-right">
+          <button type="button" class="info-btn" aria-label="Token 结构说明">i</button>
+          <span class="info-pop" id="structureTip" role="tooltip">缓存命中率 = 缓存读 ÷（缓存读 + 非缓存输入）。&#10;缓存读计入总 token，但单价远低于非缓存输入；右侧为各分项预估费用。</span>
+        </span>
+      </div>
+      <div class="rows rows-structure" id="structure"></div>
+    </section>
   </div>
   <section class="card">
     <div class="card-head"><h2>按日明细</h2><div class="controls days-tools" id="daysTools"></div></div>
     <div id="days"></div>
   </section>
-  <footer class="foot">数据来源：DeepSeek Harness 本地会话日志（~/.dsh/sessions）· 时区 Asia/Shanghai（UTC+8）<br>只统计 DSH 内发出的请求；费用按官方价目表<b>估算</b>，不代表实际账单。<span id="priceNote"></span><br>生成于 <span id="generated"></span></footer>
+  <footer class="foot">
+    <span>本地日志（~/.dsh/sessions）</span>
+    <span class="foot-dot">·</span>
+    <span>UTC+8</span>
+    <span class="foot-dot">·</span>
+    <span>生成于 <span id="generated"></span></span>
+    <span class="foot-dot">·</span>
+    <button type="button" class="link-btn" data-open-pricing="1">计价说明与价目表</button>
+  </footer>
 </div>
 <script>window.__DATA__ = __DATA_JSON__;</script>
 <script>
 (function () {
-  var DATA = window.__DATA__ || { days: [], models: [], turns: [], sessions: [], range: { start: '', end: '', days: 0, weeks: 0 }, totals: {} };
-  var state = { account: 'all', metric: 'day', basis: 'total', daysMode: 'last', daysN: 10, daysStart: '', daysEnd: '' };
-  var range = DATA.range || {};
+  var DATA = null;
+  var range = {};
   var dayMap = {};
-  (DATA.days || []).forEach(function (d) { dayMap[d.date] = d; });
+  var dates = [];
+  var canRefresh = location.protocol === 'http:' || location.protocol === 'https:' || location.protocol === 'dsh-app:';
+  var refreshing = false;
+  var refreshError = '';
+  var refreshErrorTimer = null;
+  var state = { account: 'all', metric: 'day', basis: 'total', daysMode: 'last', daysN: 10, daysStart: '', daysEnd: '' };
+  var SHORT_ACCOUNT_LABELS = { A: 'A · 登录账号', B: 'B · API Key', unknown: '其他路由' };
 
   function addDays(dateStr, n) {
     var p = dateStr.split('-').map(Number);
@@ -138,6 +503,15 @@ tr.day-row:hover td { background: #f7fafd; }
     var pa = a.split('-').map(Number), pb = b.split('-').map(Number);
     return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
   }
+  function applyData(next) {
+    DATA = next || { days: [], models: [], turns: [], range: { start: '', end: '', days: 0, weeks: 0 }, totals: {} };
+    range = DATA.range || {};
+    dayMap = {};
+    (DATA.days || []).forEach(function (d) { dayMap[d.date] = d; });
+    dates = [];
+    for (var i = 0; i < (range.days || 0); i++) dates.push(addDays(range.start, i));
+  }
+  applyData(window.__DATA__);
   function fmtTokens(n) {
     var v = Number(n) || 0;
     if (v >= 1e8) return (v / 1e8).toFixed(v >= 1e9 ? 1 : 2).replace(/\.0+$/, '') + ' 亿';
@@ -158,43 +532,60 @@ tr.day-row:hover td { background: #f7fafd; }
     if (n > 0 && n < 0.01) return '<¥0.01';
     return '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
-  var dates = [];
-  for (var i = 0; i < (range.days || 0); i++) dates.push(addDays(range.start, i));
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function infoIcon(tip, align) {
+    if (!tip) return '';
+    var cls = align ? (' align-' + align) : '';
+    return '<span class="info-wrap' + cls + '"><button type="button" class="info-btn" aria-label="说明">i</button><span class="info-pop" role="tooltip">' + esc(tip) + '</span></span>';
+  }
 
-  function emptyPart() { return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, requests: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0 }; }
+  function emptyPart() { return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, requests: 0, cost: 0, costCacheRead: 0, costInput: 0, costOutput: 0, unpriced: 0 }; }
   function dayParts(dateStr) {
     var d = dayMap[dateStr];
     if (!d) return emptyPart();
-    if (state.account === 'all') return { input: d.input || 0, output: d.output || 0, cacheRead: d.cacheRead || 0, cacheWrite: d.cacheWrite || 0, total: d.total || 0, requests: d.requests || 0, cost: d.cost || 0, costCacheRead: d.costCacheRead || 0, costInput: d.costInput || 0, costOutput: d.costOutput || 0 };
-    var p = d.byProvider && d.byProvider[state.account];
-    return p ? { input: p.input || 0, output: p.output || 0, cacheRead: p.cacheRead || 0, cacheWrite: p.cacheWrite || 0, total: p.total || 0, requests: p.requests || 0, cost: p.cost || 0, costCacheRead: p.costCacheRead || 0, costInput: p.costInput || 0, costOutput: p.costOutput || 0 } : emptyPart();
+    var src = state.account === 'all' ? d : (d.byProvider && d.byProvider[state.account]);
+    if (!src) return emptyPart();
+    return { input: src.input || 0, output: src.output || 0, cacheRead: src.cacheRead || 0, cacheWrite: src.cacheWrite || 0, total: src.total || 0, requests: src.requests || 0, cost: src.cost || 0, costCacheRead: src.costCacheRead || 0, costInput: src.costInput || 0, costOutput: src.costOutput || 0, unpriced: src.unpriced || 0 };
   }
   function dayValue(dateStr) {
     var t = dayParts(dateStr);
-    return state.basis === 'uncached' ? (t.input + t.output) : t.total;
+    return state.basis === 'uncached' ? (t.input + t.output + t.cacheWrite) : t.total;
   }
-  function dayRequests(dateStr) { return dayParts(dateStr).requests; }
-  function computeStats() {
-    var total = 0, input = 0, output = 0, cacheRead = 0, cacheWrite = 0, requests = 0, peak = 0, peakDate = '';
-    var cost = 0, costCacheRead = 0, costInput = 0, costOutput = 0;
-    var active = [];
-    for (var i = 0; i < dates.length; i++) {
-      var dt = dates[i], p = dayParts(dt);
-      total += p.total; input += p.input; output += p.output; cacheRead += p.cacheRead; cacheWrite += p.cacheWrite; requests += p.requests;
-      cost += p.cost || 0; costCacheRead += p.costCacheRead || 0; costInput += p.costInput || 0; costOutput += p.costOutput || 0;
-      if (p.total > peak) { peak = p.total; peakDate = dt; }
-      if (p.total > 0) active.push(dt);
-    }
+  function longestTurnForAccount() {
+    if (DATA.longestTurns && DATA.longestTurns[state.account]) return DATA.longestTurns[state.account];
     var turns = (DATA.turns || []).filter(function (t) { return state.account === 'all' || t.provider === state.account; });
     var longest = { ms: 0, date: '' };
     for (var j = 0; j < turns.length; j++) if (turns[j].ms > longest.ms) longest = turns[j];
+    return longest;
+  }
+  function computeStats() {
+    var total = 0, input = 0, output = 0, cacheRead = 0, cacheWrite = 0, requests = 0, peak = 0, peakDate = '';
+    var cost = 0, costCacheRead = 0, costInput = 0, costOutput = 0, unpriced = 0;
+    var active = [];
+    var allDays = DATA.days || [];
+    for (var i = 0; i < allDays.length; i++) {
+      var dt = allDays[i].date, p = dayParts(dt);
+      total += p.total; input += p.input; output += p.output; cacheRead += p.cacheRead; cacheWrite += p.cacheWrite; requests += p.requests;
+      cost += p.cost || 0; costCacheRead += p.costCacheRead || 0; costInput += p.costInput || 0; costOutput += p.costOutput || 0;
+      unpriced += p.unpriced || 0;
+      if (p.total > peak) { peak = p.total; peakDate = dt; }
+      if (p.total > 0) active.push(dt);
+    }
+    if (!unpriced && state.account === 'all' && DATA.totals && DATA.totals.unpricedRequests) {
+      unpriced = DATA.totals.unpricedRequests;
+    }
+    var longest = longestTurnForAccount();
     var longestStreak = 0, cur = 0;
     for (var k = 0; k < active.length; k++) {
       cur = (k > 0 && diffDays(active[k - 1], active[k]) === 1) ? cur + 1 : 1;
       if (cur > longestStreak) longestStreak = cur;
     }
     var currentStreak = 0;
-    if (active.length) {
+    if (active.length && range.end) {
       var last = active[active.length - 1];
       if (diffDays(last, range.end) <= 1) {
         currentStreak = 1;
@@ -204,40 +595,54 @@ tr.day-row:hover td { background: #f7fafd; }
       }
     }
     var cacheHit = cacheRead + input > 0 ? cacheRead / (cacheRead + input) : null;
-    return { total: total, input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, uncached: input + output, requests: requests, peak: peak, peakDate: peakDate, longest: longest, longestStreak: longestStreak, currentStreak: currentStreak, activeCount: active.length, lastActive: active.length ? active[active.length - 1] : '', cacheHit: cacheHit, cost: cost, costCacheRead: costCacheRead, costInput: costInput, costOutput: costOutput };
+    return { total: total, input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, uncached: input + output + cacheWrite, requests: requests, peak: peak, peakDate: peakDate, longest: longest, longestStreak: longestStreak, currentStreak: currentStreak, activeCount: active.length, lastActive: active.length ? active[active.length - 1] : '', cacheHit: cacheHit, cost: cost, costCacheRead: costCacheRead, costInput: costInput, costOutput: costOutput, unpriced: unpriced };
   }
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
+  function statCard(value, label, sub, opts) {
+    var o = opts || {};
+    var subHtml = sub ? ('<div class="s' + (o.warn ? ' warn' : '') + '">' + esc(sub) + '</div>') : '';
+    return '<div class="stat"><div class="v">' + esc(value) + '</div><div class="l"><span>' + esc(label) + '</span>' + infoIcon(o.tip, o.align) + '</div>' + subHtml + '</div>';
   }
-  function statCard(value, label, sub) {
-    return '<div class="stat"><div class="v">' + esc(value) + '</div><div class="l">' + esc(label) + '</div>' + (sub ? '<div class="s">' + esc(sub) + '</div>' : '') + '</div>';
-  }
-  function renderStats() {
-    var s = computeStats();
+  function renderStats(s) {
     var hit = s.cacheHit == null ? '—' : (s.cacheHit * 100).toFixed(1) + '%';
+    var costTip = '按 DeepSeek 官方价目表估算（不含节假日与按次计费）\n缓存读 ' + fmtMoney(s.costCacheRead) + ' · 非缓存输入 ' + fmtMoney(s.costInput) + ' · 输出 ' + fmtMoney(s.costOutput);
     var html = '';
-    html += statCard(fmtTokens(s.total), '累计 Token 数', '缓存 ' + fmtTokens(s.cacheRead) + ' · 非缓存 ' + fmtTokens(s.uncached));
-    html += statCard(hit, '缓存命中率', '缓存读 ÷（缓存读+非缓存输入）');
-    var unpriced = (DATA.totals && DATA.totals.unpricedRequests) || 0;
-    html += statCard(fmtMoney(s.cost), '预估费用', unpriced > 0 ? '部分模型无价目，未计入' : '按官方价目表估算');
+    html += statCard(fmtTokens(s.total), '累计 Token 数', '非缓存 ' + fmtTokens(s.uncached), {
+      tip: '缓存读 ' + fmtTokens(s.cacheRead) + ' · 非缓存 ' + fmtTokens(s.uncached) + (s.cacheWrite > 0 ? '（含缓存写 ' + fmtTokens(s.cacheWrite) + '）' : ''),
+      align: 'left'
+    });
+    html += statCard(hit, '缓存命中率', '', {
+      tip: '缓存命中率 = 缓存读 ÷（缓存读 + 非缓存输入）\n命中前缀缓存的部分按更低单价计费。'
+    });
+    html += statCard(fmtMoney(s.cost), '预估费用', s.unpriced > 0 ? ('含 ' + s.unpriced + ' 次未计价') : '', {
+      tip: costTip,
+      warn: s.unpriced > 0
+    });
     html += statCard(fmtTokens(s.peak), 'Token 使用峰值', s.peakDate || '—');
     html += statCard(fmtDuration(s.longest.ms), '最长任务用时', s.longest.date || '—');
     html += statCard(s.longestStreak + ' 天', '最长连续天数', '活动 ' + s.activeCount + ' 天');
     html += statCard(s.currentStreak + ' 天', '当前连续天数', s.lastActive ? '最近 ' + s.lastActive : '—');
     document.getElementById('stats').innerHTML = html;
   }
+  function refreshSvg() {
+    return '<svg class="' + (refreshing ? 'spin' : '') + '" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7"/><path d="M13.5 2.5v2.8h-2.8"/></svg>';
+  }
   function renderFilters() {
     var accounts = DATA.totals && DATA.totals.accounts ? DATA.totals.accounts : {};
-    var chips = [{ id: 'all', label: '全部' }];
+    var chips = [{ id: 'all', label: '全部', title: '全部路由' }];
     ['A', 'B', 'unknown'].forEach(function (a) {
-      var label = (DATA.accountLabels && DATA.accountLabels[a]) || a;
-      if ((accounts[a] || 0) > 0 || a === 'A' || a === 'B') chips.push({ id: a, label: label });
+      var fullLabel = (DATA.accountLabels && DATA.accountLabels[a]) || a;
+      var shortLabel = SHORT_ACCOUNT_LABELS[a] || fullLabel;
+      if ((accounts[a] || 0) > 0 || a === 'A' || a === 'B') chips.push({ id: a, label: shortLabel, title: fullLabel });
     });
-    document.getElementById('filters').innerHTML = chips.map(function (c) {
-      return '<button class="chip' + (state.account === c.id ? ' on' : '') + '" data-account="' + c.id + '">' + esc(c.label) + '</button>';
+    var html = chips.map(function (c) {
+      return '<button type="button" class="chip' + (state.account === c.id ? ' on' : '') + '" data-account="' + c.id + '" title="' + esc(c.title) + '">' + esc(c.label) + '</button>';
     }).join('');
+    if (canRefresh) {
+      var refreshText = refreshing ? '刷新中…' : (refreshError ? '刷新失败' : '刷新');
+      var errCls = refreshError ? ' refresh-err' : '';
+      html += '<button type="button" class="chip' + errCls + '" data-refresh="1"' + (refreshing ? ' disabled' : '') + (refreshError ? ' title="' + esc(refreshError) + '"' : '') + '>' + refreshSvg() + '<span>' + refreshText + '</span></button>';
+    }
+    document.getElementById('filters').innerHTML = html;
   }
   function renderHeat() {
     var heat = document.getElementById('heat');
@@ -283,6 +688,7 @@ tr.day-row:hover td { background: #f7fafd; }
       }
       if (label) monthHtml += '<span class="mcell" style="left:' + (w3 * 17) + 'px">' + label + '</span>';
     }
+    months.style.width = (weeks > 0 ? weeks * 17 - 4 : 0) + 'px';
     months.innerHTML = monthHtml;
     var cells = '';
     for (var w4 = 0; w4 < weeks; w4++) {
@@ -296,7 +702,11 @@ tr.day-row:hover td { background: #f7fafd; }
         if (state.metric === 'week') tip = dt4 + ' 当周合计 · ' + basisLabel + ' ' + fmtTokens(v4);
         else if (state.metric === 'cumulative') tip = dt4 + ' 累计（' + basisLabel + '）· ' + fmtTokens(v4);
         tip += '（非缓存输入 ' + fmtTokens(p4.input) + ' · 输出 ' + fmtTokens(p4.output) + ' · 缓存读 ' + fmtTokens(p4.cacheRead) + ' · 约 ' + fmtMoney(p4.cost) + '）';
-        cells += '<i class="cell l' + level(v4) + '" data-day="' + esc(dt4) + '" title="' + esc(tip) + (p4.total > 0 ? '（点击看 flash / pro 拆分）' : '') + '"></i>';
+        if (p4.total > 0) {
+          cells += '<i class="cell clickable l' + level(v4) + '" data-day="' + esc(dt4) + '" title="' + esc(tip) + ' · 点击看明细"></i>';
+        } else {
+          cells += '<i class="cell l' + level(v4) + '" title="' + esc(tip) + '"></i>';
+        }
       }
     }
     heat.innerHTML = cells;
@@ -309,17 +719,25 @@ tr.day-row:hover td { background: #f7fafd; }
     var max = 0;
     rows.forEach(function (a) { var v = accounts[a] || 0; if (v > max) max = v; });
     var html = rows.map(function (a) {
-      var label = (DATA.accountLabels && DATA.accountLabels[a]) || a;
+      var fullLabel = (DATA.accountLabels && DATA.accountLabels[a]) || a;
+      var shortLabel = SHORT_ACCOUNT_LABELS[a] || fullLabel;
       var v = accounts[a] || 0;
       var pct = max ? Math.max(v > 0 ? 2 : 0, Math.round((v / max) * 100)) : 0;
-      return '<div class="row"><span class="name">' + esc(label) + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(v) + '</span><span class="num">' + esc(fmtMoney(costs[a] || 0)) + '</span></div>';
+      return '<div class="row"><span class="name" title="' + esc(fullLabel) + '">' + esc(shortLabel) + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num tok">' + fmtTokens(v) + '</span><span class="num money">' + esc(fmtMoney(costs[a] || 0)) + '</span></div>';
     }).join('');
-    html += '<div class="empty-note">A 账号统计的是 DSH 内走「DeepSeek 账号」路由的请求；官网 / App 的用量不在本地日志里，因此这里不会出现。右侧数字为预估费用。</div>';
     document.getElementById('accounts').innerHTML = html;
   }
-  function modelPriceInfo(model) {
+  function modelPriceInfo(model, pricingId) {
     var list = (DATA.pricing && DATA.pricing.models) || [];
-    for (var i = 0; i < list.length; i++) if (list[i].id === model) return list[i];
+    var target = pricingId || model;
+    for (var i = 0; i < list.length; i++) if (list[i].id === target) return list[i];
+    if (!pricingId && model) {
+      var low = String(model).toLowerCase();
+      var fallback = low.indexOf('flash') >= 0 ? 'deepseek-flash' : (low.indexOf('pro') >= 0 ? 'deepseek-v4-pro' : '');
+      if (fallback) {
+        for (var j = 0; j < list.length; j++) if (list[j].id === fallback) return list[j];
+      }
+    }
     return null;
   }
   function renderModels() {
@@ -329,33 +747,36 @@ tr.day-row:hover td { background: #f7fafd; }
     var max = models[0].total || 1;
     document.getElementById('models').innerHTML = models.map(function (m) {
       var pct = Math.max(2, Math.round((m.total / max) * 100));
-      var tag = m.provider === 'A' ? 'A 账号' : m.provider === 'B' ? 'B Key' : '未识别';
-      var pi = modelPriceInfo(m.model);
+      var tag = m.provider === 'A' ? 'A' : m.provider === 'B' ? 'B' : '?';
+      var tagCls = m.provider === 'A' ? ' tag-a' : m.provider === 'B' ? ' tag-b' : '';
+      var tagTitle = m.provider === 'A' ? 'A · DeepSeek 登录账号' : m.provider === 'B' ? 'B · DeepSeek API Key' : '未识别 provider';
+      var pi = modelPriceInfo(m.model, m.pricingId);
       var tip = pi
         ? pi.label + '（' + (DATA.pricing.unitLabel || '元/百万 tokens') + '）高峰：命中 ¥' + pi.peak.cacheHit + ' / 未命中 ¥' + pi.peak.cacheMiss + ' / 输出 ¥' + pi.peak.output + '；空闲：¥' + pi.offPeak.cacheHit + ' / ¥' + pi.offPeak.cacheMiss + ' / ¥' + pi.offPeak.output
         : '价目表中没有该模型，费用未计入';
-      return '<div class="row"><span class="name" title="' + esc(tip) + '">' + esc(m.model) + '<span class="tag">' + esc(tag) + '</span></span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num">' + fmtTokens(m.total) + '</span><span class="num">' + (pi ? esc(fmtMoney(m.cost || 0)) : '—') + '</span></div>';
+      return '<div class="row"><span class="name" title="' + esc(tip) + '"><span class="model-label">' + esc(m.model) + '</span><span class="tag' + tagCls + '" title="' + esc(tagTitle) + '">' + esc(tag) + '</span></span><span class="bar"><i style="width:' + pct + '%"></i></span><span class="num tok">' + fmtTokens(m.total) + '</span><span class="num money">' + (pi ? esc(fmtMoney(m.cost || 0)) : '—') + '</span></div>';
     }).join('');
   }
-  function renderStructure() {
-    var s = computeStats();
+  function renderStructure(s) {
     var rows = [
-      { label: '非缓存输入', value: s.input, color: '#3b82f6' },
-      { label: '输出', value: s.output, color: '#10b981' },
-      { label: '缓存读', value: s.cacheRead, color: '#93c5fd' }
+      { label: '非缓存输入', value: s.input, color: '#3b82f6', cost: fmtMoney(s.costInput) },
+      { label: '输出', value: s.output, color: '#10b981', cost: fmtMoney(s.costOutput) },
+      { label: '缓存读', value: s.cacheRead, color: '#93c5fd', cost: fmtMoney(s.costCacheRead) }
     ];
-    if (s.cacheWrite > 0) rows.push({ label: '缓存写', value: s.cacheWrite, color: '#f59e0b' });
+    if (s.cacheWrite > 0) rows.push({ label: '缓存写', value: s.cacheWrite, color: '#f59e0b', cost: '含在输入' });
     var max = 0;
     rows.forEach(function (r) { if (r.value > max) max = r.value; });
     var html = rows.map(function (r) {
       var pct = max ? Math.max(r.value > 0 ? 2 : 0, Math.round((r.value / max) * 100)) : 0;
       var share = s.total ? ((r.value / s.total) * 100).toFixed(1) + '%' : '—';
-      return '<div class="row"><span class="name">' + esc(r.label) + '</span><span class="bar"><i style="width:' + pct + '%;background:' + r.color + '"></i></span><span class="num">' + fmtTokens(r.value) + '</span><span class="num" style="width:60px;color:#9aa1ab">' + share + '</span></div>';
+      return '<div class="row"><span class="name">' + esc(r.label) + '</span><span class="bar"><i style="width:' + pct + '%;background:' + r.color + '"></i></span><span class="num tok">' + fmtTokens(r.value) + '</span><span class="num pct muted">' + share + '</span><span class="num money">' + esc(r.cost) + '</span></div>';
     }).join('');
     document.getElementById('structure').innerHTML = html;
     var hit = s.cacheHit == null ? '—' : (s.cacheHit * 100).toFixed(1) + '%';
-    document.getElementById('structureNote').textContent = '缓存命中率 ' + hit + ' = 缓存读 ÷（缓存读 + 非缓存输入）。缓存读计入总量，但单价更低。';
-    document.getElementById('costNote').textContent = '费用估算：缓存读 ' + fmtMoney(s.costCacheRead) + ' · 非缓存输入 ' + fmtMoney(s.costInput) + ' · 输出 ' + fmtMoney(s.costOutput) + '。';
+    var tipEl = document.getElementById('structureTip');
+    if (tipEl) {
+      tipEl.textContent = '当前缓存命中率 ' + hit + ' = 缓存读 ÷（缓存读 + 非缓存输入）。\n缓存读计入总 token，但单价更低；最右列为各分项预估费用。';
+    }
   }
   function renderCredentials() {
     var el = document.getElementById('credbar');
@@ -364,16 +785,19 @@ tr.day-row:hover td { background: #f7fafd; }
     var key = c.apiKey || {};
     var acc = c.account || {};
     var parts = [];
-    parts.push('<span class="cred">API Key 指纹 ' + esc(key.fingerprint ? key.fingerprint.slice(0, 8) : '未配置') + '</span>');
-    parts.push('<span class="cred">登录账号 ' + (acc.present ? '已登录' : '未登录') + '</span>');
+    parts.push('<span class="cred' + (key.fingerprint ? ' ok' : '') + '"><i class="dot"></i>API Key 指纹 ' + esc(key.fingerprint ? key.fingerprint.slice(0, 8) : '未配置') + '</span>');
+    parts.push('<span class="cred' + (acc.present ? ' ok' : '') + '"><i class="dot"></i>登录账号 ' + (acc.present ? '已登录' : '未登录') + '</span>');
     var records = c.history || [];
     var keyChanges = 0, loginChanges = 0, lastAt = '';
     for (var i = 1; i < records.length; i++) {
       if (records[i].apiKey !== records[i - 1].apiKey) { keyChanges++; lastAt = records[i].at; }
       if (records[i].accountPresent !== records[i - 1].accountPresent) { loginChanges++; lastAt = records[i].at; }
     }
-    if (keyChanges > 0) parts.push('<span class="cred warn" title="最近一次变更 ' + esc(lastAt) + '">检测到 ' + keyChanges + ' 次 Key 变更 · 历史用量未拆分</span>');
-    if (loginChanges > 0) parts.push('<span class="cred warn">登录状态变化 ' + loginChanges + ' 次</span>');
+    if (keyChanges > 0) {
+      var keyTip = '最近一次变更：' + (lastAt || '—') + '\nDSH 日志不区分具体 Key，历史用量未按 Key 拆分。';
+      parts.push('<span class="cred warn"><i class="dot"></i>Key 变更 ' + keyChanges + ' 次' + infoIcon(keyTip, 'left') + '</span>');
+    }
+    if (loginChanges > 0) parts.push('<span class="cred warn"><i class="dot"></i>登录变更 ' + loginChanges + ' 次</span>');
     el.innerHTML = parts.join('');
   }
   function dayWindow() {
@@ -386,19 +810,20 @@ tr.day-row:hover td { background: #f7fafd; }
     var w = dayWindow();
     var html = '';
     [7, 10, 14, 30, 90].forEach(function (n) {
-      html += '<button class="chip' + (state.daysMode === 'last' && state.daysN === n ? ' on' : '') + '" data-days-n="' + n + '">' + n + ' 天</button>';
+      html += '<button type="button" class="chip' + (state.daysMode === 'last' && state.daysN === n ? ' on' : '') + '" data-days-n="' + n + '">' + n + ' 天</button>';
     });
     html += '<input type="date" id="daysStart" value="' + w.start + '" max="' + range.end + '">';
     html += '<span class="sep-date">至</span>';
     html += '<input type="date" id="daysEnd" value="' + w.end + '" max="' + range.end + '">';
-    html += '<button class="chip" data-days-apply="1">应用</button>';
+    html += '<button type="button" class="chip" data-days-apply="1">应用</button>';
     document.getElementById('daysTools').innerHTML = html;
   }
   function renderDays() {
     var w = dayWindow();
     var rows = [];
-    for (var i = dates.length - 1; i >= 0; i--) {
-      var dt = dates[i];
+    var allDays = DATA.days || [];
+    for (var i = allDays.length - 1; i >= 0; i--) {
+      var dt = allDays[i].date;
       if (dt > w.end) continue;
       if (dt < w.start) break;
       if (dayParts(dt).total > 0) rows.push(dt);
@@ -407,64 +832,131 @@ tr.day-row:hover td { background: #f7fafd; }
     var body = rows.map(function (dt) {
       var p = dayParts(dt);
       var hit = p.cacheRead + p.input > 0 ? ((p.cacheRead / (p.cacheRead + p.input)) * 100).toFixed(1) + '%' : '—';
-      return '<tr class="day-row" data-day="' + esc(dt) + '" title="点击查看当天 flash / pro 明细"><td>' + esc(dt) + '</td><td>' + p.requests + '</td><td>' + fmtTokens(p.input) + '</td><td>' + fmtTokens(p.output) + '</td><td>' + fmtTokens(p.cacheRead) + '</td><td>' + hit + '</td><td>' + esc(fmtMoney(p.cost)) + '</td><td><strong>' + fmtTokens(p.total) + '</strong></td></tr>';
+      return '<tr class="day-row" data-day="' + esc(dt) + '" title="点击查看当日模型明细"><td>' + esc(dt) + '</td><td>' + p.requests + '</td><td>' + fmtTokens(p.input) + '</td><td>' + fmtTokens(p.output) + '</td><td>' + fmtTokens(p.cacheRead) + '</td><td>' + hit + '</td><td>' + esc(fmtMoney(p.cost)) + '</td><td><strong>' + fmtTokens(p.total) + '</strong></td></tr>';
     }).join('');
-    document.getElementById('days').innerHTML = '<table><thead><tr><th>日期</th><th>请求</th><th>非缓存输入</th><th>输出</th><th>缓存读</th><th>命中率</th><th>预估费用</th><th>合计</th></tr></thead><tbody>' + body + '</tbody></table>';
+    document.getElementById('days').innerHTML = '<div class="table-scroll"><table><thead><tr><th>日期</th><th>请求</th><th>非缓存输入</th><th>输出</th><th>缓存读</th><th>命中率</th><th>预估费用</th><th>合计</th></tr></thead><tbody>' + body + '</tbody></table></div>';
   }
-  function openDayDetail(dateStr) {
-    var d = dayMap[dateStr];
-    if (!d) return;
-    var entries = Object.keys(d.byModel || {}).map(function (k) { return d.byModel[k]; }).sort(function (a, b) { return b.total - a.total; });
-    var body = '';
-    if (!entries.length) body = '<div class="empty-note">这一天没有模型明细</div>';
-    else {
-      body = entries.map(function (m) {
-        var pi = modelPriceInfo(m.model);
-        var prov = Object.keys(m.providers || {}).map(function (x) { return x === 'A' ? 'A 账号' : x === 'B' ? 'B Key' : '其他'; }).join('/');
-        var hit = (m.cacheRead + m.input) > 0 ? ((m.cacheRead / (m.cacheRead + m.input)) * 100).toFixed(1) + '%' : '—';
-        var costCell = pi ? esc(fmtMoney(m.cost || 0)) : '—（无价目）';
-        var rateNote = (pi ? ' · ' + pi.label + ' 高峰 未命中 ¥' + pi.peak.cacheMiss + ' / 输出 ¥' + pi.peak.output + '，空闲 ¥' + pi.offPeak.cacheMiss + ' / ¥' + pi.offPeak.output : '') + (m.unpriced > 0 ? ' · ' + m.unpriced + ' 次无价目未计费' : '');
-        return '<tr><td>' + esc(m.model) + '<div class="sub" style="margin:0">' + esc(prov) + esc(rateNote) + '</div></td>' +
-          '<td>' + m.requests + '（高峰 ' + m.peak + ' / 空闲 ' + m.offPeak + '）</td>' +
-          '<td>' + fmtTokens(m.input) + '</td><td>' + fmtTokens(m.output) + '</td><td>' + fmtTokens(m.cacheRead) + '</td><td>' + hit + '</td><td>' + costCell + '</td><td><strong>' + fmtTokens(m.total) + '</strong></td></tr>';
-      }).join('');
-    }
-    var html = '<div class="modal-mask" data-modal-close="1"><div class="modal">' +
-      '<button class="close-x" data-modal-close="1" aria-label="关闭">×</button>' +
-      '<h3>' + esc(dateStr) + ' 明细</h3>' +
-      '<p class="sub">按模型拆分（flash / pro）· 当日合计 ' + fmtTokens(d.total || 0) + ' tokens · 预估 ' + esc(fmtMoney(d.cost || 0)) + ' · 点击空白处或按 Esc 关闭</p>' +
-      '<table><thead><tr><th>模型</th><th>请求（峰/闲）</th><th>非缓存输入</th><th>输出</th><th>缓存读</th><th>命中率</th><th>预估费用</th><th>合计</th></tr></thead><tbody>' + body + '</tbody></table>' +
-      '</div></div>';
+  function closeModal() {
+    var mask = document.querySelector('.modal-mask');
+    if (mask) mask.remove();
+  }
+  function openModal(html) {
+    closeModal();
     var holder = document.createElement('div');
     holder.innerHTML = html;
     document.body.appendChild(holder.firstChild);
   }
-  function closeDayDetail() {
-    var mask = document.querySelector('.modal-mask');
-    if (mask) mask.remove();
+  function openDayDetail(dateStr) {
+    var d = dayMap[dateStr];
+    if (!d) return;
+    var scoped = state.account === 'all' ? d : (d.byProvider && d.byProvider[state.account]);
+    if (!scoped || !(scoped.total > 0)) return;
+    var modelSource = scoped.byModel || (state.account === 'all' ? d.byModel : {}) || {};
+    var entries = Object.keys(modelSource).map(function (k) { return modelSource[k]; }).sort(function (a, b) { return b.total - a.total; });
+    var body = '';
+    if (!entries.length) body = '<tr><td colspan="8" class="empty-note">这一天没有模型明细</td></tr>';
+    else {
+      body = entries.map(function (m) {
+        var pi = modelPriceInfo(m.model, m.pricingId);
+        var provTags = Object.keys(m.providers || {}).map(function (x) {
+          var t = x === 'A' ? 'A' : x === 'B' ? 'B' : '?';
+          var cls = x === 'A' ? ' tag-a' : x === 'B' ? ' tag-b' : '';
+          var lbl = x === 'A' ? 'A · DeepSeek 登录账号' : x === 'B' ? 'B · DeepSeek API Key' : '未识别 provider';
+          return '<span class="tag' + cls + '" title="' + esc(lbl) + '">' + t + '</span>';
+        }).join('');
+        var hit = (m.cacheRead + m.input) > 0 ? ((m.cacheRead / (m.cacheRead + m.input)) * 100).toFixed(1) + '%' : '—';
+        var costCell = pi ? esc(fmtMoney(m.cost || 0)) : '<span title="价目表中没有该模型，费用未计入">—</span>';
+        var rateTip = pi
+          ? pi.label + '（' + (DATA.pricing.unitLabel || '元/百万 tokens') + '）\n高峰：命中 ¥' + pi.peak.cacheHit + ' / 未命中 ¥' + pi.peak.cacheMiss + ' / 输出 ¥' + pi.peak.output + '\n空闲：命中 ¥' + pi.offPeak.cacheHit + ' / 未命中 ¥' + pi.offPeak.cacheMiss + ' / 输出 ¥' + pi.offPeak.output
+          : '价目表中没有该模型，费用未计入';
+        var modelSub = m.unpriced > 0
+          ? '<div class="cell-sub warn">含 ' + m.unpriced + ' 次未计价</div>'
+          : (!pi ? '<div class="cell-sub">无价目</div>' : '');
+        return '<tr><td><div class="model-cell" title="' + esc(rateTip) + '"><strong>' + esc(m.model) + '</strong>' + provTags + '</div>' + modelSub + '</td>' +
+          '<td><strong>' + m.requests + '</strong><div class="cell-sub">峰 ' + m.peak + ' · 闲 ' + m.offPeak + '</div></td>' +
+          '<td>' + fmtTokens(m.input) + '</td><td>' + fmtTokens(m.output) + '</td><td>' + fmtTokens(m.cacheRead) + '</td><td>' + hit + '</td><td>' + costCell + '</td><td><strong>' + fmtTokens(m.total) + '</strong></td></tr>';
+      }).join('');
+    }
+    var scopeLabel = state.account === 'all' ? '' : ((SHORT_ACCOUNT_LABELS[state.account] || (DATA.accountLabels && DATA.accountLabels[state.account]) || state.account) + ' · ');
+    var html = '<div class="modal-mask" data-modal-close="1"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">' +
+      '<button type="button" class="close-x" data-modal-close="1" aria-label="关闭">×</button>' +
+      '<h3 id="dayModalTitle">' + esc(dateStr) + ' 明细</h3>' +
+      '<div class="modal-sub-bar">' +
+        '<p class="sub">' + esc(scopeLabel) + '合计 ' + fmtTokens(scoped.total || 0) + ' · 预估 ' + esc(fmtMoney(scoped.cost || 0)) + '</p>' +
+        '<button type="button" class="link-btn" data-open-pricing="1">查看价目表</button>' +
+      '</div>' +
+      '<div class="table-scroll"><table><thead><tr><th>模型</th><th>请求</th><th>非缓存输入</th><th>输出</th><th>缓存读</th><th>命中率</th><th>预估费用</th><th>合计</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '</div></div>';
+    openModal(html);
+  }
+  function openPricingModal() {
+    var price = DATA.pricing || {};
+    var models = price.models || [];
+    var rows = models.map(function (mm) {
+      return '<tr>' +
+        '<td><strong>' + esc(mm.label) + '</strong><div class="sub" style="margin:0">' + esc(mm.id) + '</div></td>' +
+        '<td>高峰</td><td>¥' + mm.peak.cacheHit + '</td><td>¥' + mm.peak.cacheMiss + '</td><td>¥' + mm.peak.output + '</td>' +
+        '</tr><tr>' +
+        '<td style="color:#9ca3af">同上</td>' +
+        '<td>空闲</td><td>¥' + mm.offPeak.cacheHit + '</td><td>¥' + mm.offPeak.cacheMiss + '</td><td>¥' + mm.offPeak.output + '</td>' +
+        '</tr>';
+    }).join('');
+    var linkHtml = price.source ? (' <a href="' + esc(price.source) + '" target="_blank" rel="noreferrer">官方价目表 ↗</a>') : '';
+    var html = '<div class="modal-mask" data-modal-close="1"><div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="pricingModalTitle">' +
+      '<button type="button" class="close-x" data-modal-close="1" aria-label="关闭">×</button>' +
+      '<h3 id="pricingModalTitle">计价说明与官方价目表</h3>' +
+      '<p class="sub">抓取于 ' + esc(price.asOf || '—') + ' · ' + esc(price.unitLabel || '元 / 百万 tokens') + ' · ' + esc(price.currency || 'CNY') + '</p>' +
+      '<div class="table-scroll"><table><thead><tr><th>模型</th><th>时段</th><th>缓存命中</th><th>缓存未命中</th><th>输出</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="empty-note">暂无价目信息</td></tr>') + '</tbody></table></div>' +
+      '<div class="modal-note"><ul class="modal-list">' +
+        '<li><strong>统计范围：</strong>仅本地 DSH 日志，不含官网 / App 用量。</li>' +
+        '<li><strong>高峰时段：</strong>' + esc(price.peakRule || '北京时间工作日 9:00–12:00、14:00–18:00，其余为空闲。') + '</li>' +
+        '<li><strong>估算说明：</strong>未含按次计费项，不代表实际账单。' + linkHtml + '</li>' +
+      '</ul></div>' +
+      '</div></div>';
+    openModal(html);
+  }
+  function refreshData() {
+    if (!canRefresh || refreshing) return;
+    refreshing = true;
+    refreshError = '';
+    if (refreshErrorTimer) { clearTimeout(refreshErrorTimer); refreshErrorTimer = null; }
+    renderFilters();
+    fetch('/api/dsh-token-usage/data', { cache: 'no-store', credentials: 'same-origin', headers: { 'X-DSH-Refresh': '1' } })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (json) {
+        applyData(json);
+        renderSubtitle();
+        renderAll();
+      })
+      .catch(function (err) {
+        refreshError = '刷新失败：' + (err && err.message ? err.message : '请求异常');
+        refreshErrorTimer = setTimeout(function () {
+          refreshError = '';
+          refreshErrorTimer = null;
+          renderFilters();
+        }, 2500);
+      })
+      .finally(function () {
+        refreshing = false;
+        renderFilters();
+      });
   }
   function renderSubtitle() {
     var t = DATA.totals || {};
     var parts = [];
-    parts.push('覆盖 ' + (t.sessions || 0) + ' 个会话');
-    parts.push('请求 ' + (t.requests || 0) + ' 次');
-    if (t.seededSkipped > 0) parts.push('已排除 ' + t.seededSkipped + ' 条分叉复制事件');
-    parts.push((range.start || '?') + ' 至 ' + (range.end || '?'));
-    parts.push('时区 Asia/Shanghai');
+    parts.push((t.sessions || 0) + ' 个会话');
+    parts.push((t.requests || 0) + ' 次请求');
+    if (t.seededSkipped > 0) parts.push('已排除 ' + t.seededSkipped + ' 条分叉复制');
     document.getElementById('subtitle').textContent = parts.join(' · ');
     document.getElementById('generated').textContent = new Date(DATA.generatedAt || Date.now()).toLocaleString('zh-CN', { hour12: false });
-    var price = DATA.pricing;
-    if (price) {
-      var rateParts = (price.models || []).map(function (mm) {
-        return mm.label + '：缓存命中 ¥' + mm.peak.cacheHit + ' / ¥' + mm.offPeak.cacheHit + '，未命中 ¥' + mm.peak.cacheMiss + ' / ¥' + mm.offPeak.cacheMiss + '，输出 ¥' + mm.peak.output + ' / ¥' + mm.offPeak.output;
-      });
-      document.getElementById('priceNote').innerHTML = ' 官方价目 ' + esc(price.asOf) + '（' + esc(price.unitLabel) + '；高峰 / 空闲）：' + esc(rateParts.join('；')) + '。' + esc(price.peakRule) + ' 来源：<a href="' + esc(price.source) + '" target="_blank" rel="noreferrer">DeepSeek API 价目</a>。';
-    }
   }
   function renderAll() {
-    renderFilters(); renderCredentials(); renderStats(); renderHeat(); renderAccounts(); renderModels(); renderStructure(); renderDaysTools(); renderDays();
+    var stats = computeStats();
+    renderFilters(); renderCredentials(); renderStats(stats); renderHeat(); renderAccounts(); renderModels(); renderStructure(stats); renderDaysTools(); renderDays();
   }
   document.addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-refresh]')) { refreshData(); return; }
+    if (ev.target.closest('[data-open-pricing]')) { openPricingModal(); return; }
     var chip = ev.target.closest('[data-account]');
     if (chip) { state.account = chip.getAttribute('data-account'); renderAll(); return; }
     var metricTab = ev.target.closest('[data-metric]');
@@ -481,7 +973,10 @@ tr.day-row:hover td { background: #f7fafd; }
       renderHeat();
       return;
     }
-    if (ev.target.closest('[data-modal-close]')) { closeDayDetail(); return; }
+    if ((ev.target.classList && ev.target.classList.contains('modal-mask')) || ev.target.closest('button[data-modal-close]')) {
+      closeModal();
+      return;
+    }
     var dayRow = ev.target.closest('[data-day]');
     if (dayRow) { openDayDetail(dayRow.getAttribute('data-day')); return; }
     var daysN = ev.target.closest('[data-days-n]');
@@ -494,14 +989,15 @@ tr.day-row:hover td { background: #f7fafd; }
     if (ev.target.closest('[data-days-apply]')) {
       var s = document.getElementById('daysStart').value;
       var e = document.getElementById('daysEnd').value;
-      if (s && e && s <= e) {
+      if (s && e) {
+        if (s > e) { var tmp = s; s = e; e = tmp; }
         state.daysMode = 'custom'; state.daysStart = s; state.daysEnd = e;
         renderDaysTools(); renderDays();
       }
     }
   });
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape') closeDayDetail();
+    if (ev.key === 'Escape') closeModal();
   });
   renderSubtitle();
   renderAll();

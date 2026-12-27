@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { buildUsageData, readCredentialState, updateCredentialHistory } from '../lib/aggregate.js';
+import { buildUsageData, projectViewData, readCredentialState, renderUsageHtml, updateCredentialHistory } from '../lib/aggregate.js';
 
 function bjMs(y, m, d, h, min) { return Date.UTC(y, m - 1, d, h - 8, min || 0); }
 
@@ -81,6 +81,11 @@ test('buildUsageData：token 聚合、A/B 归属、flash/pro 拆分与费用计�
   assert.ok(Math.abs(dayPro.cost - 11.7) < 1e-9);
   assert.equal(dayPro.peak, 1);
   assert.equal(dayPro.offPeak, 0);
+  // 按账号拆分单日模型明细（供弹窗按账号过滤）
+  assert.equal(data.days[0].byProvider.A.byModel['deepseek-flash'].total, 1000000);
+  assert.equal(data.days[0].byProvider.B.byModel['deepseek-flash'].total, 5800000);
+  assert.equal(data.days[0].byProvider.B.byModel['deepseek-v4-pro'].pricingId, 'deepseek-v4-pro');
+  assert.equal(data.days[0].byProvider.A.byModel['deepseek-v4-pro'], undefined);
   const flashB = data.models.find(function (m) { return m.model === 'deepseek-flash' && m.provider === 'B'; });
   const proB = data.models.find(function (m) { return m.model === 'deepseek-v4-pro' && m.provider === 'B'; });
   assert.ok(flashB && proB);
@@ -234,5 +239,128 @@ test('buildUsageData：解析缓存按 mtime/大小失效，文件更新后会�
   fs.writeFileSync(file, appended.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8');
   const updated = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
   assert.equal(updated.totals.requests, 2);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('buildUsageData：带版本号的模型输出 pricingId，并保留各账号最长任务', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ver-model-'));
+  const dir = path.join(home, 'sessions', 'ws', 'sess');
+  fs.mkdirSync(dir, { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 10, 0);
+  const events = [
+    { type: 'session', version: 4, id: 'sess', cwd: 'D:/secret-project', createdAt: t1 },
+    { type: 'session/title', seq: 1, time: t1, data: { title: '私密会话标题' } },
+    { type: 'turn/start', seq: 2, time: t1, data: { turn: 1 } },
+    { type: 'model/selection', seq: 3, time: t1, data: { provider: 'deepseek-official', model: 'DeepSeek-V4.1-Flash-1017' } },
+    { type: 'assistant/message', seq: 4, time: t1 + 1000, data: { turn: 1, step: 1, usage: { inputTokens: 1000000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000000 } } },
+    { type: 'turn/end', seq: 5, time: t1 + 45000, data: { turn: 1 } },
+  ];
+  fs.writeFileSync(path.join(dir, 'session.v4.jsonl'), events.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8');
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(data.models[0].pricingId, 'deepseek-flash');
+  assert.equal(data.days[0].byProvider.B.byModel['DeepSeek-V4.1-Flash-1017'].pricingId, 'deepseek-flash');
+  assert.equal(data.longestTurns.B.ms, 45000);
+  assert.equal(data.longestTurns.all.ms, 45000);
+  assert.equal(data.longestTurns.A.ms, 0);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('renderUsageHtml：内嵌数据裁剪 sessions/dshHome/全量 turns，不泄露隐私路径与标题', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-proj-test-'));
+  const dir = path.join(home, 'sessions', 'ws', 'sess');
+  fs.mkdirSync(dir, { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 10, 0);
+  fs.writeFileSync(path.join(home, '.credentials.yaml'), [
+    'records:',
+    '  deepseek-account-platform/default:',
+    '    payload:',
+    '      token: secret-account-token',
+    'refs:',
+    '  DEEPSEEK_API_KEY: "sk-secret-key" # inline comment',
+  ].join('\n'), 'utf8');
+  const events = [
+    { type: 'session', version: 4, id: 'sess', cwd: 'D:/private-workspace/secret', createdAt: t1 },
+    { type: 'session/title', seq: 1, time: t1, data: { title: '机密对话标题' } },
+    { type: 'turn/start', seq: 2, time: t1, data: { turn: 1 } },
+    { type: 'model/selection', seq: 3, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 4, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1500 } } },
+    { type: 'turn/end', seq: 5, time: t1 + 12000, data: { turn: 1 } },
+  ];
+  fs.writeFileSync(path.join(dir, 'session.v4.jsonl'), events.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8');
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  const view = projectViewData(data);
+  assert.equal('sessions' in view, false);
+  assert.equal('dshHome' in view, false);
+  assert.equal('turns' in view, false);
+  assert.equal('fingerprint' in view.credentials.account, false);
+  assert.equal(view.longestTurns.B.ms, 12000);
+  const html = renderUsageHtml('<script>__DATA_JSON__</script>', data);
+  assert.equal(html.includes('private-workspace'), false);
+  assert.equal(html.includes('机密对话标题'), false);
+  assert.equal(html.includes('secret-account-token'), false);
+  assert.equal(html.includes('sk-secret-key'), false);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('buildUsageData：同目录同时存在 .zstd 与 .jsonl 时只统计一次', { skip: !hasZstdCompress }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-dedup-test-'));
+  const dir = path.join(home, 'sessions', 'ws', 'sess');
+  fs.mkdirSync(dir, { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 2, 0);
+  const events = [
+    { type: 'session', version: 4, id: 'sess', cwd: 'D:/ws', createdAt: t1 },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 1000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 1000 } } },
+  ];
+  const raw = events.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n';
+  fs.writeFileSync(path.join(dir, 'session.v4.jsonl'), raw, 'utf8');
+  fs.writeFileSync(path.join(dir, 'session.v4.jsonl.zstd'), zlib.zstdCompressSync(Buffer.from(raw, 'utf8')));
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(data.totals.sessions, 1);
+  assert.equal(data.totals.requests, 1);
+  assert.equal(data.totals.accounts.B, 1000);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('buildUsageData：以 skippable frame 开头的 .zstd 也能正常解析', { skip: !hasZstdCompress }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-skip-first-'));
+  const dir = path.join(home, 'sessions', 'ws', 'sess');
+  fs.mkdirSync(dir, { recursive: true });
+  const t1 = bjMs(2026, 12, 7, 2, 0);
+  const events = [
+    { type: 'session', version: 4, id: 'sess', cwd: 'D:/ws', createdAt: t1 },
+    { type: 'model/selection', seq: 1, time: t1, data: { provider: 'deepseek-official', model: 'deepseek-flash' } },
+    { type: 'assistant/message', seq: 2, time: t1, data: { turn: 1, step: 1, usage: { inputTokens: 2000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 2000 } } },
+  ];
+  const skippable = Buffer.alloc(8 + 4);
+  skippable.writeUInt32LE(0x184D2A50, 0);
+  skippable.writeUInt32LE(4, 4);
+  const frame = zlib.zstdCompressSync(Buffer.from(events.map(function (e) { return JSON.stringify(e); }).join('\n') + '\n', 'utf8'));
+  fs.writeFileSync(path.join(dir, 'session.v4.jsonl.zstd'), Buffer.concat([skippable, frame]));
+  const data = buildUsageData({ dshHome: home, nowMs: bjMs(2026, 12, 8, 0, 0) });
+  assert.equal(data.totals.requests, 1);
+  assert.equal(data.totals.accounts.B, 2000);
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+test('readCredentialState：支持行尾注释且不跨记录串读 token', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cred-scope-'));
+  fs.writeFileSync(path.join(home, '.credentials.yaml'), [
+    'version: 1',
+    'records:',
+    '  deepseek-account-platform/default:',
+    '    kind: grant',
+    '  other-provider/default:',
+    '    payload:',
+    '      token: other-provider-token',
+    'refs:',
+    '  DEEPSEEK_API_KEY: "sk-comment-test" # prod key',
+    '',
+  ].join('\n'), 'utf8');
+  const state = readCredentialState(home);
+  assert.equal(state.apiKey.present, true);
+  assert.equal(state.apiKey.fingerprint, crypto.createHash('sha256').update('sk-comment-test').digest('hex').slice(0, 12));
+  assert.equal(state.account.present, true);
+  assert.equal(state.account.fingerprint, null);
   fs.rmSync(home, { recursive: true, force: true });
 });
