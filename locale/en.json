@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Token Usage Board",
-    "description": "Adds a Usage panel to DeepSeek Harness: cached vs uncached tokens, estimated CNY cost, cache hit rate, heatmap, per-account and per-model breakdown from local session logs.",
+    "title": "Token Usage & Cost Board",
+    "description": "Local-first token & CNY cost tracker for DSH: cache hit rate, peak/off-peak pricing, Flash vs Pro split, and fork deduplication. Zero network calls, DSH 0.4 ready.",
     "detail": "docs/detail.en.md"
   }
 }

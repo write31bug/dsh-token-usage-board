@@ -1,33 +1,44 @@
-# DSH Token Usage Board
+# DSH Token Usage & Cost Board
 
-A local-first token usage dashboard for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH). It reads DSH session logs on your machine, splits **cached vs uncached tokens**, draws a daily/weekly activity heatmap, attributes usage to DSH routes (signed-in account vs API-key) and shows credential-fingerprint hints. No network calls, no telemetry.
+A local-first **token & CNY cost tracker** for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH): prompt caching split, cache hit rate, peak/off-peak official pricing, Flash vs Pro breakdown, fork-session deduplication, and activity heatmap. Zero network calls, no telemetry, **DSH 0.4 ready**.
+
+```sh
+dsh plugin --profile desktop add dsh-token-usage-board
+```
+
+## Why this dashboard
+
+- **Accurate, never inflated** — separates cache read vs uncached input, applies peak/off-peak CNY pricing, and excludes copied history from forked sessions so usage never double-counts.
+- **Clear cost attribution** — filter by A (signed-in DeepSeek account route) or B (API key route), compare Flash vs Pro side by side, and drill into any day from the table or heatmap.
+- **Local-first & hardened** — zero runtime dependencies, zero network calls, HTML output strips session titles and local paths, and routes enforce DSH 0.4 admission + same-origin loopback checks.
 
 ## Features
 
-- Cached vs uncached token breakdown (cache read / uncached input / output / cache write) with cache hit rate;
+- Cached vs uncached token breakdown (cache read / uncached input / output / cache write) with cache hit rate and per-item cost;
 - Estimated CNY cost from DeepSeek's official price list (cache hit / cache miss / output, peak and off-peak);
 - Heatmap by day / week / cumulative, colored by total tokens or uncached tokens;
 - Per-account (A = signed-in DeepSeek account route, B = API-key route) and per-model breakdown;
 - API-key fingerprint (SHA-256, 12 chars) and change hints;
-- Daily table (10 days by default; 7/14/30/90 presets or a custom date range) with requests, uncached input, output, cache read, hit rate, estimated cost and total; click any day for the flash/pro split.
+- Daily table (10 days by default; 7/14/30/90 presets or a custom date range) with requests, uncached input, output, cache read, hit rate, estimated cost and total; click any day for the per-account flash/pro split;
+- Compact UI with `ⓘ` hover tooltips, dedicated pricing modal, and manual refresh on both browser and DSH desktop (`dsh-app:`).
 
 Screenshots: see the Chinese README (`README.md`) or the repository root.
 
 ## Install
 
-### Via DSH plugin index (recommended)
-
-1. Enable the experimental **Custom plugin indexes** bundle in Plugins;
-2. Open **Discover → Manage index sources** and add `https://write31bug.github.io/dsh-token-usage-board/market/index.json`;
-3. Search for `Token Usage Board`, install and restart DSH.
-
-### Via npm
+### Via npm (recommended)
 
 ```sh
 dsh plugin --profile desktop add dsh-token-usage-board
 ```
 
 Restart DSH; a **Usage** entry appears in the left sidebar.
+
+### Via DSH plugin index
+
+1. Enable the experimental **Custom plugin indexes** bundle in Plugins;
+2. Open **Discover → Manage index sources** and add `https://write31bug.github.io/dsh-token-usage-board/market/index.json`;
+3. Search for `Token Usage`, install and restart DSH.
 
 ## How the numbers are computed
 
@@ -58,15 +69,16 @@ Peak hours are 09:00–12:00 and 14:00–18:00 Beijing time, Monday–Friday exc
 ## Privacy & security
 
 - Reads `~/.dsh/sessions` and only credential **fingerprints** from `~/.dsh/.credentials.yaml`;
+- Embedded HTML dashboard data strips session titles, local working directories (`cwd`), and `dshHome` paths;
 - Credential change history stays on your machine (`~/.dsh/token-usage-board/`);
-- Data/page routes are loopback-only and accept GET only;
-- Data/page routes use DSH WebServer's default `auth: required` admission (Host/Origin checks + browser login credentials; unauthenticated requests receive 401), with the plugin's loopback, `Sec-Fetch-Site`, and `Origin` checks as a fallback (older DSH versions also use `connection.requestRejection`);
+- Data/page routes are loopback-only, accept GET only, and set `CSP`, `X-Frame-Options: SAMEORIGIN`, and `X-Content-Type-Options: nosniff`;
+- Data/page routes use DSH WebServer's default `auth: required` admission (Host/Origin checks + browser login credentials; unauthenticated requests receive 401), with the plugin's loopback, `Sec-Fetch-Site`, and same-host/port `Origin` checks as a fallback (older DSH versions also use `connection.requestRejection`);
 - No outbound network requests, no data collection.
 
 ## Standalone HTML version
 
 ```powershell
-cd <仓库目录>
+cd <repo-dir>
 node .\build_usage_dashboard.mjs
 ```
 

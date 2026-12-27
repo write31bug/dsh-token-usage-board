@@ -4,7 +4,7 @@
 
 ## 0. 先确认托管地址
 
-当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布，npm 包已发布 0.2.9（[npmjs.com/package/dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)）。以下记录已完成的步骤，URL 已切换到 GitHub：
+当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布，npm 包已发布 0.2.13（[npmjs.com/package/dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)）。以下记录已完成的步骤，URL 已切换到 GitHub：
 
 - 根目录 `package.json`：`repository` / `homepage` / `bugs`
 - `market/index.json`：插件条目的 `homepage` / `repository`
@@ -20,19 +20,24 @@ cd <仓库目录>
 # 语法检查
 node --check lib/index.js
 node --check lib/aggregate.js
+node --check lib/pricing.js
 node --check lib/client.js
-node --test tests/pricing.test.mjs tests/aggregate.test.mjs
+node --check build_usage_dashboard.mjs
+node --check scripts/check-market.mjs
+
+# 单元测试（23 例）
+npm test
+
+# 校验市场索引（与 package.json 同步 + format-1 校验）
+npm run check:market
 
 # 查看 npm 包内容（不会真的发布）
-npm pack --dry-run
-
-# 确认索引 JSON 合法
-node -e "JSON.parse(require('fs').readFileSync('market/index.json','utf8')); console.log('index ok')"
+npm run check:pack
 ```
 
-预期 `npm pack` 的包内包含：`package.json`、`README.md`、`LICENSE`、`cordis.patch.yml`、`lib/*.js`、`lib/page-template.html`。
+预期 `npm pack` 的包内包含：`package.json`、`README.md`、`README.en.md`、`LICENSE`、`cordis.patch.yml`、`lib/*`、`locale/*`、`docs/*`。
 
-## 2. 发布 npm 包（已完成，当前 0.2.9）
+## 2. 发布 npm 包（当前 0.2.13）
 
 ```powershell
 cd <仓库目录>
@@ -110,12 +115,12 @@ DSH 没有官方插件索引（DSH 0.2.2-rc.5 内置说明：「目前没有官�
 VALID: format=1 plugins=1
 plugin: dsh-token-usage-board | title: {"en":"Token Usage Board","zh":"Token 用量看板"}
 icon: https://write31bug.github.io/dsh-token-usage-board/market/icon.svg
-versions: 0.2.9
-install target: {"spec":"dsh-token-usage-board@0.2.9"}
+versions: 0.2.13
+install target: {"spec":"dsh-token-usage-board@0.2.13"}
 declarations: categories=[observability] labels=[local-only] sortKeys=[added]
 ```
 
-线上检查：索引 URL 返回 200、无重定向、`application/json`；图标 URL 返回 200 SVG；npm 包 0.2.9 可安装（unpkg 可读 README 作详情页来源，GitHub 仓库 README 兜底）。
+线上检查：索引 URL 返回 200、无重定向、`application/json`；图标 URL 返回 200 SVG；npm 包可安装（unpkg 可读 README 作详情页来源，GitHub 仓库 README 兜底）。
 
 ## 5. 在 DSH 里验证索引
 
