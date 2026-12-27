@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.13 — 2026-12-28
+
+- **口径与功能修复**：单日明细弹窗严格跟随当前「按账号」筛选；聚合层下发 `pricingId`，解决带版本号模型在前端误报「无价目」的问题；统计卡与自定义日期改为遍历完整 `DATA.days`（热力图保持近 53 周）；非缓存口径纳入 `cacheWrite`；
+- **隐私与性能**：HTML 内嵌数据新增最小化投影（剔除 `sessions`、对话标题、`cwd`、`dshHome`、全量 `turns` 与账号 token 指纹）；路由查询由线性扫描升级为二分查找；`parseCache` 改为 LRU 并清理已删除文件；同目录同时存在 `.zstd`/`.jsonl` 时优先 `.zstd` 去重；支持 skippable frame 开头的 `.zstd` 与拒绝保留块类型；`.credentials.yaml` 改为按缩进块作用域解析并支持行尾注释；
+- **安全与桌面端体验**：`isTrustedLoopbackRequest` 收紧为同主机同端口 `Origin` 并精确放行桌面端 `dsh-app://app`；响应补充 `CSP`、`X-Frame-Options: SAMEORIGIN`、`X-Content-Type-Options: nosniff`；桌面端（`dsh-app:`）显示「刷新」按钮，补充 `credentials: 'same-origin'` 与 2.5 秒失败提示；`client.js` iframe 改为高度自适应，避免双滚动条；
+- **UI 美化与信息降噪**：重构视觉变量、等宽数字、状态圆点与分段切换栏；用纯 CSS `ⓘ` 气泡收纳说明与公式；Token 结构分项费用并入表格列；页脚精简为单行并新增官方价目弹窗；单日明细弹窗去除冗余长文消除横向滚动条，修复点击弹窗内部误关闭；
+- **工程与文档**：单元测试扩充至 23 例；CI 扩展为 Ubuntu Node 22/24 + Windows Node 22 矩阵；同步更新中英文 SEO 介绍文案、发现页卡片摘要与新版合成演示截图。
+
 ## 0.2.12 — 2026-12-28
 
 - 适配 DSH 0.4.0-rc.1：`engines.dsh` 从 `>=0.2.0-rc.1 <0.3.0-0` 调整为 `>=0.2.0-rc.1 <0.5.0-0`，保留旧版 DSH 兼容；
