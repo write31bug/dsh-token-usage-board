@@ -4,7 +4,7 @@
 
 ## 0. 先确认托管地址
 
-当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布，npm 包已发布 0.2.13（[npmjs.com/package/dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)）。以下记录已完成的步骤，URL 已切换到 GitHub：
+当前状态：仓库已托管到 GitHub（`https://github.com/write31bug/dsh-token-usage-board`），索引已通过 GitHub Pages 发布，npm 包已发布 0.2.14（[npmjs.com/package/dsh-token-usage-board](https://www.npmjs.com/package/dsh-token-usage-board)）。以下记录已完成的步骤，URL 已切换到 GitHub：
 
 - 根目录 `package.json`：`repository` / `homepage` / `bugs`
 - `market/index.json`：插件条目的 `homepage` / `repository`
@@ -37,7 +37,7 @@ npm run check:pack
 
 预期 `npm pack` 的包内包含：`package.json`、`README.md`、`README.en.md`、`LICENSE`、`cordis.patch.yml`、`lib/*`、`locale/*`、`docs/*`。
 
-## 2. 发布 npm 包（当前 0.2.13）
+## 2. 发布 npm 包（当前 0.2.14）
 
 ```powershell
 cd <仓库目录>
@@ -115,8 +115,8 @@ DSH 没有官方插件索引（DSH 0.2.2-rc.5 内置说明：「目前没有官�
 VALID: format=1 plugins=1
 plugin: dsh-token-usage-board | title: {"en":"Token Usage Board","zh":"Token 用量看板"}
 icon: https://write31bug.github.io/dsh-token-usage-board/market/icon.svg
-versions: 0.2.13
-install target: {"spec":"dsh-token-usage-board@0.2.13"}
+versions: 0.2.14
+install target: {"spec":"dsh-token-usage-board@0.2.14"}
 declarations: categories=[observability] labels=[local-only] sortKeys=[added]
 ```
 

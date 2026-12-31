@@ -1,6 +1,6 @@
 {
   "name": "dsh-token-usage-board",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "description": "Local-first token & CNY cost tracker for DeepSeek Harness (DSH): cache hit rate, peak/off-peak pricing, Flash vs Pro breakdown, fork deduplication, and activity heatmap.",
   "type": "module",
   "main": "./lib/index.js",
