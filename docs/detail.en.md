@@ -19,6 +19,7 @@ A local-first **token & CNY cost tracker** for [DeepSeek Harness](https://github
 - **Cached vs uncached split** — cache read, uncached input, output and cache write shown separately, plus cache hit rate and per-item cost.
 - **Estimated cost in CNY** — priced per request with DeepSeek's official price list; peak vs off-peak rates applied per request timestamp, with a dedicated pricing modal.
 - **Heatmap** — daily, weekly and cumulative views, switchable between total tokens and uncached tokens.
+- **Today's traffic** — today's requests (so far), token mix, estimated cost and cache hit rate, with change versus yesterday's full day and the active account filter.
 - **Per-account and per-model breakdown** — A = requests routed through the DeepSeek login account, B = requests routed through an API key; models such as `deepseek-flash` and `deepseek-v4-pro` are priced separately.
 - **Day detail** — click any day (table row or heatmap cell) for the active account's flash/pro split with tokens, hit rate, peak/off-peak request counts and cost.
 - **Credential awareness & desktop refresh** — shows a SHA-256 fingerprint (12 hex chars) of the configured API key with compact change warnings; manual refresh works natively on browser and DSH desktop (`dsh-app:`).

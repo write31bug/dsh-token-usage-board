@@ -109,6 +109,48 @@ h1 { font-size: 21px; font-weight: 650; margin: 0 0 5px; letter-spacing: -.01em;
 .stat .s { font-size: 11px; color: #9ca3af; margin-top: 4px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat .s.warn { color: #b45309; }
 
+.today-heading { display: flex; align-items: center; gap: 6px; }
+.today-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.today-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.today-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 2px 4px 0; }
+.today-metric { min-width: 0; padding: 6px 16px; }
+.today-metric + .today-metric { border-left: 1px solid #eef1f5; }
+.today-metric .tm-label { font-size: 12px; color: var(--ink-3); margin-bottom: 5px; line-height: 1.3; }
+.today-metric .tm-value {
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.today-metric .tm-value small { font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 3px; letter-spacing: 0; }
+.today-metric .tm-sub { font-size: 11px; color: var(--ink-3); margin-top: 6px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.today-metric .tm-sub .trend-up { color: #047857; }
+.today-metric .tm-sub .trend-down { color: #b45309; }
+.today-metric .tm-sub .trend-flat { color: var(--ink-3); }
+.today-mix { margin-top: 12px; padding: 14px 4px 0; border-top: 1px solid #f1f4f8; }
+.today-mix-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--ink-3); }
+.today-mix-track { display: flex; width: 100%; height: 6px; border-radius: 999px; background: #f1f4f8; overflow: hidden; margin-bottom: 10px; }
+.today-mix-track i { display: block; height: 100%; }
+.today-mix-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 11.5px; color: var(--ink-2); }
+.today-mix-legend .item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.today-mix-legend .sw { display: inline-block; width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+.today-mix-legend strong { color: var(--ink); font-weight: 600; }
+.today-mix-legend .pct { color: var(--ink-3); }
+
 /* 统一圆形信息提示气泡 */
 .info-wrap { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
 .info-btn {
@@ -398,6 +440,11 @@ tr.day-row:hover td:first-child { color: var(--accent); }
 @media (max-width: 900px) {
   .wrap { padding: 18px 14px 28px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
+  .today-grid { grid-template-columns: repeat(2, 1fr); row-gap: 4px; }
+  .today-metric { padding: 8px 10px; }
+  .today-metric:nth-child(3) { border-left: 0; }
+  .today-metric:nth-child(n + 3) { border-top: 1px solid #eef1f5; padding-top: 14px; }
+  .today-metric .tm-sub { white-space: normal; }
   .grid3 { grid-template-columns: 1fr; }
   .stat + .stat::before { display: none; }
 }
@@ -414,6 +461,23 @@ tr.day-row:hover td:first-child { color: var(--accent); }
   </header>
   <div class="credbar" id="credbar"></div>
   <section class="card stats" id="stats"></section>
+  <section class="card today-card" id="today" aria-labelledby="todayTitle">
+    <div class="card-head">
+      <div class="today-heading">
+        <h2 id="todayTitle">今日流量</h2>
+        <span class="info-wrap align-left">
+          <button type="button" class="info-btn" aria-label="今日流量说明">i</button>
+          <span class="info-pop" role="tooltip">今日按北京时间（UTC+8）自然日统计，跟随顶部账号筛选；增减为相对昨日全天（今日为截至当前）。&#10;今日 Token 由非缓存输入、输出、缓存读和缓存写构成。</span>
+        </span>
+      </div>
+      <div class="today-meta">
+        <span class="today-pill" id="todayDate">今日</span>
+        <span class="today-pill" id="todayScope"></span>
+      </div>
+    </div>
+    <div class="today-grid" id="todayMetrics"></div>
+    <div class="today-mix" id="todayMix"></div>
+  </section>
   <section class="card">
     <div class="card-head">
       <h2>活跃热力图</h2>
@@ -596,6 +660,89 @@ tr.day-row:hover td:first-child { color: var(--accent); }
     }
     var cacheHit = cacheRead + input > 0 ? cacheRead / (cacheRead + input) : null;
     return { total: total, input: input, output: output, cacheRead: cacheRead, cacheWrite: cacheWrite, uncached: input + output + cacheWrite, requests: requests, peak: peak, peakDate: peakDate, longest: longest, longestStreak: longestStreak, currentStreak: currentStreak, activeCount: active.length, lastActive: active.length ? active[active.length - 1] : '', cacheHit: cacheHit, cost: cost, costCacheRead: costCacheRead, costInput: costInput, costOutput: costOutput, unpriced: unpriced };
+  }
+  function todaySnapshot() {
+    var today = range.end || '';
+    var yesterday = today ? addDays(today, -1) : '';
+    var cur = today ? dayParts(today) : emptyPart();
+    var prev = yesterday ? dayParts(yesterday) : emptyPart();
+    var curDen = cur.cacheRead + cur.input;
+    var prevDen = prev.cacheRead + prev.input;
+    return {
+      today: today,
+      yesterday: yesterday,
+      cur: cur,
+      prev: prev,
+      curHit: curDen > 0 ? cur.cacheRead / curDen : null,
+      prevHit: prevDen > 0 ? prev.cacheRead / prevDen : null
+    };
+  }
+  function fmtDeltaMoney(v) {
+    if (v > 0 && v < 0.01) return '¥' + v.toFixed(4);
+    return fmtMoney(v);
+  }
+  function trendFor(cur, prev, formatAbs, epsilon) {
+    var delta = cur - prev;
+    if (Math.abs(delta) <= (epsilon || 0)) return { dir: 'flat', text: '较昨日持平' };
+    var dir = delta > 0 ? 'up' : 'down';
+    var sign = delta > 0 ? '+' : '-';
+    var amount = formatAbs(Math.abs(delta));
+    if (prev === 0 && delta > 0) return { dir: dir, text: '较昨日新增 ' + amount };
+    return { dir: dir, text: '较昨日 ' + sign + amount + '（' + sign + Math.abs(delta / prev * 100).toFixed(1) + '%）' };
+  }
+  function rateTrendFor(cur, prev) {
+    if (cur == null && prev == null) return { dir: 'flat', text: '较昨日 —' };
+    if (cur == null) return { dir: 'flat', text: '今日无可比数据' };
+    if (prev == null) return { dir: 'flat', text: '昨日无数据' };
+    var diff = (cur - prev) * 100;
+    if (Math.abs(diff) < 0.05) return { dir: 'flat', text: '较昨日持平' };
+    return { dir: diff > 0 ? 'up' : 'down', text: '较昨日 ' + (diff > 0 ? '+' : '-') + Math.abs(diff).toFixed(1) + ' 个百分点' };
+  }
+  function todayMetric(label, valueHtml, trend, prevTitle) {
+    return '<div class="today-metric"><div class="tm-label">' + esc(label) + '</div><div class="tm-value">' + valueHtml + '</div><div class="tm-sub" title="' + esc(prevTitle) + '"><span class="trend-' + trend.dir + '">' + esc(trend.text) + '</span></div></div>';
+  }
+  function renderToday() {
+    var snap = todaySnapshot();
+    var cur = snap.cur, prev = snap.prev;
+    var dateEl = document.getElementById('todayDate');
+    if (dateEl) dateEl.textContent = snap.today ? ('今日 ' + snap.today) : '今日';
+    var scopeEl = document.getElementById('todayScope');
+    if (scopeEl) {
+      scopeEl.textContent = state.account === 'all' ? '全部路由' : (SHORT_ACCOUNT_LABELS[state.account] || (DATA.accountLabels && DATA.accountLabels[state.account]) || '当前账号');
+    }
+    var ymd = snap.yesterday ? '（' + snap.yesterday + '）' : '';
+    var prevReqTitle = '昨日' + ymd + '请求 ' + (prev.requests || 0).toLocaleString('zh-CN') + ' 次';
+    var prevTokTitle = '昨日' + ymd + 'Token ' + fmtTokens(prev.total) + '（非缓存输入 ' + fmtTokens(prev.input) + '、输出 ' + fmtTokens(prev.output) + '、缓存读 ' + fmtTokens(prev.cacheRead) + (prev.cacheWrite > 0 ? '、缓存写 ' + fmtTokens(prev.cacheWrite) : '') + '）';
+    var prevCostTitle = '昨日' + ymd + '预估费用 ' + fmtMoney(prev.cost);
+    var prevHitTitle = snap.prevHit == null ? ('昨日' + ymd + '暂无请求') : ('昨日' + ymd + '缓存命中率 ' + (snap.prevHit * 100).toFixed(1) + '%');
+    var html = '';
+    html += todayMetric('今日请求', (cur.requests || 0).toLocaleString('zh-CN') + '<small>次</small>', trendFor(cur.requests || 0, prev.requests || 0, function (v) { return v.toLocaleString('zh-CN') + ' 次'; }), prevReqTitle);
+    html += todayMetric('今日 Token', esc(fmtTokens(cur.total)), trendFor(cur.total || 0, prev.total || 0, function (v) { return fmtTokens(v) + ' Token'; }), prevTokTitle);
+    html += todayMetric('今日预估费用', esc(fmtMoney(cur.cost || 0)), trendFor(cur.cost || 0, prev.cost || 0, fmtDeltaMoney, 1e-9), prevCostTitle);
+    html += todayMetric('今日缓存命中率', snap.curHit == null ? '—' : (snap.curHit * 100).toFixed(1) + '%', rateTrendFor(snap.curHit, snap.prevHit), prevHitTitle);
+    document.getElementById('todayMetrics').innerHTML = html;
+    var total = cur.total || 0;
+    var parts = [
+      { label: '非缓存输入', value: cur.input || 0, color: '#3b82f6' },
+      { label: '输出', value: cur.output || 0, color: '#10b981' },
+      { label: '缓存读', value: cur.cacheRead || 0, color: '#93c5fd' }
+    ];
+    if (cur.cacheWrite > 0) parts.push({ label: '缓存写', value: cur.cacheWrite, color: '#f59e0b' });
+    var mixEl = document.getElementById('todayMix');
+    if (!mixEl) return;
+    if (total > 0) {
+      var segments = parts.filter(function (p) { return p.value > 0; }).map(function (p) {
+        var pct = p.value / total * 100;
+        return '<i style="width:' + pct.toFixed(2) + '%;background:' + p.color + '" title="' + esc(p.label + ' ' + fmtTokens(p.value)) + '"></i>';
+      }).join('');
+      var legend = parts.map(function (p) {
+        var pct = total > 0 ? ((p.value / total) * 100).toFixed(1) + '%' : '0.0%';
+        return '<span class="item"><i class="sw" style="background:' + p.color + '"></i>' + esc(p.label) + ' <strong>' + esc(fmtTokens(p.value)) + '</strong><span class="pct">' + pct + '</span></span>';
+      }).join('');
+      mixEl.innerHTML = '<div class="today-mix-head"><span>今日 Token 构成</span><span>合计 ' + esc(fmtTokens(total)) + '</span></div><div class="today-mix-track">' + segments + '</div><div class="today-mix-legend">' + legend + '</div>';
+    } else {
+      mixEl.innerHTML = '<div class="today-mix-head"><span>今日 Token 构成</span></div><div class="empty-note" style="padding:2px 0">今日暂无 Token 记录</div>';
+    }
   }
   function statCard(value, label, sub, opts) {
     var o = opts || {};
@@ -952,7 +1099,7 @@ tr.day-row:hover td:first-child { color: var(--accent); }
   }
   function renderAll() {
     var stats = computeStats();
-    renderFilters(); renderCredentials(); renderStats(stats); renderHeat(); renderAccounts(); renderModels(); renderStructure(stats); renderDaysTools(); renderDays();
+    renderFilters(); renderCredentials(); renderStats(stats); renderToday(); renderHeat(); renderAccounts(); renderModels(); renderStructure(stats); renderDaysTools(); renderDays();
   }
   document.addEventListener('click', function (ev) {
     if (ev.target.closest('[data-refresh]')) { refreshData(); return; }

@@ -33,6 +33,7 @@ dsh plugin --profile desktop add dsh-token-usage-board
 - **Cached vs uncached split** — cache read, uncached input, output and cache write shown separately, plus cache hit rate and per-item estimated cost.
 - **Estimated cost in CNY** — priced per request from DeepSeek's official price list (cache hit / miss / output, peak vs off-peak).
 - **Heatmap** — daily / weekly / cumulative views, total tokens or uncached tokens.
+- **Today's traffic** — today's requests (so far), token mix, estimated cost and cache hit rate, with change versus yesterday's full day and the active account filter.
 - **Per-account and per-model** — A = DeepSeek login route, B = API key route; Flash and Pro priced separately.
 - **Day detail & pricing modal** — click a day (table row or heatmap cell) for the Flash/Pro split respecting the active account filter; view official rates in a dedicated modal.
 - **Credential awareness** — shows the API key's SHA-256 fingerprint (12 hex chars) and warns when the key changes.
@@ -59,6 +60,7 @@ DSH `>=0.2.0-rc.1 <0.5.0-0` (verified on 0.4.0-rc.1); Node >= 22.15 inside the D
 - **缓存 / 非缓存拆分**：缓存读、非缓存输入、输出、缓存写分列展示，附缓存命中率；
 - **预估费用**：按 DeepSeek 官方价目（人民币 / 百万 tokens）估算，缓存命中/未命中、输出分别计价，并区分高峰/空闲时段；
 - **热力图**：每天 / 每周 / 累计总量三种口径，可切换「总 token / 非缓存」着色；
+- **今日流量**：展示今日（截至当前）的请求数、Token 构成、预估费用和缓存命中率，并与昨日全天对比增减，跟随账号筛选联动；
 - **按账号**：A = DeepSeek 登录账号路由（`deepseek-account`），B = API Key 路由（`deepseek-official`），各自显示预估费用；
 - **按模型**：provider + 模型维度统计，并给出该模型的预估费用（Flash / Pro 分别计价）；
 - **按日明细**：默认最近 10 天，可切 7/14/30/90 天或自选起止日期；点击任意有数据的一天弹出按当前账号筛选后的 flash / pro 明细，并支持面板内手动刷新；

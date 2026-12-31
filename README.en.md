@@ -17,6 +17,7 @@ dsh plugin --profile desktop add dsh-token-usage-board
 - Cached vs uncached token breakdown (cache read / uncached input / output / cache write) with cache hit rate and per-item cost;
 - Estimated CNY cost from DeepSeek's official price list (cache hit / cache miss / output, peak and off-peak);
 - Heatmap by day / week / cumulative, colored by total tokens or uncached tokens;
+- Today's traffic: today's requests (so far), token mix, estimated cost and cache hit rate, with change versus yesterday's full day and the active account filter;
 - Per-account (A = signed-in DeepSeek account route, B = API-key route) and per-model breakdown;
 - API-key fingerprint (SHA-256, 12 chars) and change hints;
 - Daily table (10 days by default; 7/14/30/90 presets or a custom date range) with requests, uncached input, output, cache read, hit rate, estimated cost and total; click any day for the per-account flash/pro split;
